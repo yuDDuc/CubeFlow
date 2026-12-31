@@ -9,7 +9,7 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("CubeFlow")]
 [assembly: AssemblyProduct("CubeFlow")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 internal sealed class CubeFlow : Form {
     readonly WebView2 view = new WebView2();
     readonly bool smoke;

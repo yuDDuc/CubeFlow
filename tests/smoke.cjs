@@ -47,7 +47,10 @@ const url = (file) => require('node:url').pathToFileURL(path.resolve('dist/' + f
         await p.waitForSelector('.model')
       }
       const seq = await p.locator('.moves').innerText()
+      assert.equal(await p.locator('#solution').count(), 0)
+      assert.equal(await p.locator('nav').getByText('Cách giải').count(), 1)
       await btn('Cách giải')
+      assert.equal(await p.locator('.moves').innerText(), seq)
       await p.locator('.formula button').last().click()
       await wait(1810)
       assert((await p.locator('.lesson h3').innerText()).includes('trắng'))
@@ -56,6 +59,7 @@ const url = (file) => require('node:url').pathToFileURL(path.resolve('dist/' + f
         await p.locator('.formula button').first().waitFor()
       }
       await btn('Về bấm giờ')
+      assert.equal(await p.locator('#solution').count(), 0)
       assert.equal(await p.locator('.moves').innerText(), seq)
       await btn('Phát video')
       await wait(300)
@@ -70,6 +74,7 @@ const url = (file) => require('node:url').pathToFileURL(path.resolve('dist/' + f
         await wait(420)
         await p.keyboard.up('Space')
       } else {
+        await p.locator('#digits').scrollIntoViewIfNeeded()
         const d = await p.locator('#digits').boundingBox()
         const session = await p.context().newCDPSession(p)
         await session.send('Input.dispatchTouchEvent', {
@@ -80,6 +85,8 @@ const url = (file) => require('node:url').pathToFileURL(path.resolve('dist/' + f
         await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
       }
       await wait(350)
+      assert.equal(await p.locator('#solution').count(), 0)
+      assert(await p.locator('.timer.running').evaluate((el) => el.offsetWidth >= innerWidth - 2))
       assert.notEqual(await p.locator('.digits').innerText(), '0.00')
       if (mobile) await p.locator('#digits').tap()
       else await p.keyboard.press('Space')
@@ -98,6 +105,9 @@ const url = (file) => require('node:url').pathToFileURL(path.resolve('dist/' + f
       await wait(400)
       await btn('Cách giải')
       await p.waitForSelector('twisty-player')
+      await btn('Trộn mới')
+      await btn('Bấm giờ')
+      assert.equal(await p.locator('#solution').count(), 0)
       await p.close()
       console.log(mode + ' OK')
     }

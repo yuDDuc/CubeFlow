@@ -25,7 +25,9 @@ import {
   RotateCcw,
   MoveRight,
 } from 'lucide-react'
+import { Profiles, SwitchUser, Wallpaper, useWallpaper, storageKey } from './Profiles'
 import Methods from './Solutions'
+import { Backup } from './Backup'
 import { opening, faces } from './cube'
 import { generate, eventFor, events, hint } from './events'
 import { Illustration, Player, IconBtn, download } from './Player'
@@ -76,6 +78,23 @@ function Empty() {
     </div>
   )
 }
+function delta(r, prev) {
+  if (!prev || !r) return null
+  const value = score(r) - score(prev)
+  return Number.isFinite(value) ? value : null
+}
+function Difference({ value }) {
+  if (value == null) return null
+  return (
+    <small
+      className={'difference ' + (value < 0 ? 'faster' : value > 0 ? 'slower' : '')}
+      title="So với lượt trước"
+    >
+      {value < 0 ? '−' : value > 0 ? '+' : '±'}
+      {(Math.abs(value) / 1000).toFixed(2)} s
+    </small>
+  )
+}
 const HistoryList = React.memo(function HistoryList({ rows, record }) {
   const [limit, more] = useState(50)
   return (
@@ -86,6 +105,7 @@ const HistoryList = React.memo(function HistoryList({ rows, record }) {
           <strong>
             {format(score(r))}
             {r.penalty === '+2' && <small> +2</small>}
+            <Difference value={delta(r, rows[i + 1])} />
           </strong>
           <span>{r.seq}</span>
           <time>{new Date(r.id).toLocaleTimeString('vi-VN')}</time>
@@ -173,6 +193,10 @@ function Guide({ tryMove }) {
         một phím hoặc chạm màn hình để dừng. Esc hủy lượt đang chạy.
       </p>
       <p>
+        Bật 15 giây để tập quan sát theo WCA. Nhấn rồi thả Space hoặc chạm đồng hồ để quan sát. Giữ rồi
+        thả lần nữa để giải. Đồng hồ báo ở giây 8 và 12. Từ 15 giây cộng 2 giây, từ 17 giây tính DNF.
+      </p>
+      <p>
         Sau mỗi lượt, web tự tạo dãy trộn mới. Chọn một kết quả trong lịch sử để xem lại dãy cũ hoặc
         chỉnh lỗi +2, DNF.
       </p>
@@ -256,14 +280,16 @@ const defaults = {
   speed: 1,
   hold: 300,
   dark: false,
+  inspection: false,
+  theme: 'plain',
+  last: null,
   rows: [],
   session: 1,
   sessions: [1],
 }
-let stored = true
-function load() {
+function load(id) {
   try {
-    const d = JSON.parse(localStorage.getItem('CubeFlow-v1') || '{}')
+    const d = JSON.parse(localStorage.getItem(storageKey(id)) || '{}')
     const event = d.event || String(d.n || 3).repeat(3)
     const state = {
       ...defaults,
@@ -274,12 +300,12 @@ function load() {
     delete state.easy
     return state
   } catch {
-    stored = false
-    return defaults
+    return { ...defaults, unreadable: true }
   }
 }
-function App() {
-  const [data, update] = useState(load),
+function App({ accounts }) {
+  const { user } = accounts
+  const [data, update] = useState(() => load(user.id)),
     [page, setPage] = useState('timer'),
     [menu, setMenu] = useState(''),
     [modal, setModal] = useState(''),
@@ -287,7 +313,10 @@ function App() {
     [full, setFull] = useState(''),
     [step, setStep] = useState(-1),
     [version, setVersion] = useState(0),
-    [last, setLast] = useState(null)
+    [storageError, storageFailed] = useState(false)
+  const last = data.last
+  const setLast = (last) => set({ last })
+  const wall = useWallpaper(user.id, data.theme)
   const [draft, setDraft] = useState(''),
     [err, setErr] = useState(''),
     [selected, setSelected] = useState(null)
@@ -310,13 +339,15 @@ function App() {
     clearTimeout(messageTimer.current)
     messageTimer.current = setTimeout(() => setMsg(''), 2350)
   }
-  useEffect(() => {
+  React.useLayoutEffect(() => {
+    if (data.unreadable) return
     try {
-      localStorage.setItem('CubeFlow-v1', JSON.stringify(data))
+      localStorage.setItem(storageKey(user.id), JSON.stringify(data))
+      storageFailed(false)
     } catch {
-      toast('Trình duyệt đang chặn lưu lịch sử. Hãy xuất CSV trước khi đóng.')
+      storageFailed(true)
     }
-  }, [data])
+  }, [data, user.id])
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
   }, [dark])
@@ -326,7 +357,7 @@ function App() {
   useEffect(() => {
     function click(e) {
       if (!e.target.closest('.dropdown')) setMenu('')
-      const btn = e.target.closest('button')
+      const btn = e.composedPath().find((node) => node.tagName === 'BUTTON')
       if (e.detail && btn) btn.blur()
     }
     function key(e) {
@@ -341,7 +372,7 @@ function App() {
       document.removeEventListener('click', click)
       document.removeEventListener('keydown', key)
     }
-  }, [modal])
+  }, [modal, full, menu])
   function open(name) {
     setMenu('')
     setErr('')
@@ -396,8 +427,8 @@ function App() {
     setPage('timer')
     setLast(null)
   }
-  function finish(ms) {
-    const row = { id: Date.now(), n, event, seq, ms, session, penalty: '', batch }
+  function finish(ms, penalty = '', inspectionMs = null) {
+    const row = { id: Date.now(), n, event, seq, ms, session, penalty, inspectionMs, batch }
     setLast(row.id)
     nextEvent(event, { rows: [row, ...data.rows] })
   }
@@ -408,7 +439,7 @@ function App() {
   }
   function exportHistory() {
     const content = [
-      'Lượt,Ngày,Loại,Thời gian gốc (ms),Phạt,Kết quả,Scramble',
+      'Lượt,Ngày,Loại,Thời gian gốc (ms),Phạt,Kết quả,Scramble,Quan sát (ms),Chênh lệch (ms)',
       ...rows
         .slice()
         .reverse()
@@ -421,6 +452,8 @@ function App() {
             r.penalty,
             format(score(r)),
             JSON.stringify(r.batch?.length ? r.batch.join(' | ') : r.seq),
+            r.inspectionMs,
+            delta(r, rows[rows.length - i]),
           ].join(','),
         ),
     ].join('\r\n')
@@ -457,14 +490,19 @@ function App() {
         <div className="wrapper header">
           <Logo />
           <nav>
-            <button className={page === 'timer' ? 'active' : ''} onClick={() => setPage('timer')}>
+            <button
+              className={page === 'timer' ? 'active' : ''}
+              onClick={() => {
+                setPage('timer')
+              }}
+            >
               <Stopwatch />
               Bấm giờ
             </button>
             <button
-              className={page === 'methods' ? 'active' : ''}
+              className={page === 'solution' ? 'active' : ''}
               onClick={() => {
-                setPage('methods')
+                setPage('solution')
                 setStep(-1)
               }}
             >
@@ -487,6 +525,16 @@ function App() {
             </button>
           </nav>
           <div className="actions topButtons">
+            <button
+              className="account"
+              aria-label="Hồ sơ người chơi"
+              title={user.name}
+              onClick={() => open('users')}
+            >
+              <span className="avatar">{user.name[0].toUpperCase()}</span>
+              <span>{user.name}</span>
+              <ChevronDown />
+            </button>
             <IconBtn title={dark ? 'Chế độ sáng' : 'Chế độ tối'} onClick={() => set({ dark: !dark })}>
               {dark ? <Sun /> : <Moon />}
             </IconBtn>
@@ -497,7 +545,103 @@ function App() {
         </div>
       </header>
       <main className="wrapper">
-        {page === 'methods' ? (
+        <section className="panel scramble" aria-label="Dãy trộn Rubik">
+          <div className="dropdown">
+            <button className="selectType" onClick={() => toggle('type')}>
+              <Grid3X3 />
+              {label}
+              <ChevronDown />
+            </button>
+            {menu === 'type' && (
+              <div className="menu eventMenu">
+                {events.map(([code, title, size, mode]) => (
+                  <button
+                    key={code}
+                    className={event === code ? 'chosen' : ''}
+                    onClick={() => {
+                      if (event !== code) {
+                        nextEvent(code)
+                        setLast(null)
+                      }
+                      setMenu('')
+                    }}
+                  >
+                    {title}
+                    {mode && <small>{mode}</small>}
+                    {event === code && <Check />}
+                  </button>
+                ))}
+                {isCube && !multi && (
+                  <button
+                    className="importButton"
+                    onClick={() => {
+                      setDraft('')
+                      open('custom')
+                    }}
+                  >
+                    <PencilLine />
+                    Nhập dãy trộn
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+          <div
+            className={
+              'moves' + (moves.length > 21 ? ' long' : '') + (n >= 4 || !isCube ? ' wideTurns' : '')
+            }
+          >
+            {moves.map((m, i) => (
+              <button
+                key={i}
+                title={'Bước ' + (i + 1) + ' · ' + hint(n, m)}
+                className={step === i + 1 ? 'highlight' : step > i + 1 ? 'passed' : ''}
+                onClick={() => {
+                  if (page !== 'timer') {
+                    setPage('timer')
+                    setTimeout(() => player.current?.jump(i + 1), 50)
+                  } else player.current?.jump(i + 1)
+                }}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+          <div className="actions scrambleActions">
+            <IconBtn title="Sao chép dãy trộn" onClick={copy}>
+              <Copy />
+            </IconBtn>
+            <button className="primary shuffle" onClick={newScramble}>
+              <Shuffle />
+              Trộn mới
+            </button>
+          </div>
+        </section>
+        {multi && (
+          <div className="batch">
+            <span>Khối đang xem</span>
+            {batch.map((s, i) => (
+              <button className={s === seq ? 'chosen' : ''} key={i} onClick={() => change(s)}>
+                {i + 1}
+              </button>
+            ))}
+            <button title="Thêm khối" onClick={() => set({ batch: [...batch, generate(event)] })}>
+              <Plus />
+            </button>
+            {batch.length > 2 && (
+              <button
+                title="Bớt khối"
+                onClick={() => {
+                  const rest = batch.slice(0, -1)
+                  change(rest.includes(seq) ? seq : rest[0], { batch: rest })
+                }}
+              >
+                −
+              </button>
+            )}
+          </div>
+        )}
+        {page === 'solution' ? (
           <Methods
             label={label}
             key={version}
@@ -508,110 +652,22 @@ function App() {
             setSpeed={(speed) => set({ speed })}
           />
         ) : (
-          <>
-            <section className="panel scramble" aria-label="Dãy trộn Rubik">
-              <div className="dropdown">
-                <button className="selectType" onClick={() => toggle('type')}>
-                  <Grid3X3 />
-                  {label}
-                  <ChevronDown />
-                </button>
-                {menu === 'type' && (
-                  <div className="menu eventMenu">
-                    {events.map(([code, title, size, mode]) => (
-                      <button
-                        key={code}
-                        className={event === code ? 'chosen' : ''}
-                        onClick={() => {
-                          if (event !== code) {
-                            nextEvent(code)
-                            setLast(null)
-                          }
-                          setMenu('')
-                        }}
-                      >
-                        {title}
-                        {mode && <small>{mode}</small>}
-                        {event === code && <Check />}
-                      </button>
-                    ))}
-                    {isCube && !multi && (
-                      <button
-                        className="importButton"
-                        onClick={() => {
-                          setDraft('')
-                          open('custom')
-                        }}
-                      >
-                        <PencilLine />
-                        Nhập dãy trộn
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-              <div
-                className={
-                  'moves' + (moves.length > 21 ? ' long' : '') + (n >= 4 || !isCube ? ' wideTurns' : '')
-                }
-              >
-                {moves.map((m, i) => (
-                  <button
-                    key={i}
-                    title={'Bước ' + (i + 1) + ' · ' + hint(n, m)}
-                    className={step === i + 1 ? 'highlight' : step > i + 1 ? 'passed' : ''}
-                    onClick={() => {
-                      if (page !== 'timer') {
-                        setPage('timer')
-                        setTimeout(() => player.current?.jump(i + 1), 50)
-                      } else player.current?.jump(i + 1)
-                    }}
-                  >
-                    {m}
-                  </button>
-                ))}
-              </div>
-              <div className="actions scrambleActions">
-                <IconBtn title="Sao chép dãy trộn" onClick={copy}>
-                  <Copy />
-                </IconBtn>
-                <button className="primary shuffle" onClick={newScramble}>
-                  <Shuffle />
-                  Trộn mới
-                </button>
-              </div>
-            </section>
-            {multi && (
-              <div className="batch">
-                <span>Khối đang xem</span>
-                {batch.map((s, i) => (
-                  <button className={s === seq ? 'chosen' : ''} key={i} onClick={() => change(s)}>
-                    {i + 1}
-                  </button>
-                ))}
-                <button title="Thêm khối" onClick={() => set({ batch: [...batch, generate(event)] })}>
-                  <Plus />
-                </button>
-                {batch.length > 2 && (
-                  <button
-                    title="Bớt khối"
-                    onClick={() => {
-                      const rest = batch.slice(0, -1)
-                      change(rest.includes(seq) ? seq : rest[0], { batch: rest })
-                    }}
-                  >
-                    −
-                  </button>
-                )}
-              </div>
-            )}
+          <div className={page === 'timer' ? 'workspace' : 'statsLayout'}>
             {page === 'timer' ? (
-              <div className="workspace">
+              <>
                 <Timer
                   {...{ hold, rows }}
                   last={lastRow && score(lastRow)}
+                  difference={
+                    lastRow === rows[0] ? <Difference value={delta(lastRow, rows[1])} /> : null
+                  }
+                  inspection={data.inspection}
+                  allowInspection={!event.endsWith('bf') && event !== '333fm'}
+                  toggleInspection={() => set({ inspection: !data.inspection })}
                   onResult={finish}
-                  onArm={() => player.current?.pause()}
+                  onArm={() => {
+                    player.current?.pause()
+                  }}
                   enabled={!(modal || menu || full === 'player')}
                   full={full === 'timer'}
                   toggleFull={() => expand('timer')}
@@ -625,7 +681,7 @@ function App() {
                   toggleFull={() => expand('player')}
                   setSpeed={(speed) => set({ speed })}
                 />
-              </div>
+              </>
             ) : (
               <Statistics rows={rows} />
             )}
@@ -670,6 +726,10 @@ function App() {
                           <Download />
                           Xuất CSV
                         </button>
+                        <button onClick={() => open('backup')}>
+                          <Download />
+                          Nhập / xuất dữ liệu
+                        </button>
                         <button className="danger" disabled={!rows.length} onClick={() => open('clear')}>
                           <Trash2 />
                           Xóa lịch sử phiên
@@ -685,9 +745,33 @@ function App() {
                 <HistoryList key={event + '-' + session} rows={rows} record={record} />
               )}
             </section>
-          </>
+          </div>
+        )}
+        {(data.unreadable || storageError) && (
+          <p role="alert" className="danger">
+            Không lưu được hồ sơ. Kiểm tra quyền lưu trữ và dung lượng trình duyệt trước khi đóng.
+          </p>
         )}
       </main>
+      {modal === 'users' && (
+        <Modal title="Hồ sơ người chơi" close={close}>
+          <SwitchUser {...accounts} close={close} />
+        </Modal>
+      )}
+      {modal === 'backup' && (
+        <Modal title="Nhập / xuất dữ liệu" close={close}>
+          <Backup
+            {...{ data, accounts, wall, exportHistory, close }}
+            merge={(fresh) => {
+              const rows = [...data.rows, ...fresh].sort((a, b) => b.id - a.id)
+              const recent = rows.find((r) => r.event === fresh[0].event && r.session === session)
+              nextEvent(fresh[0].event, { rows, last: recent.id })
+              setPage('timer')
+              toast('Đã nhập ' + fresh.length + ' lượt vào phiên ' + session)
+            }}
+          />
+        </Modal>
+      )}
       {modal === 'guide' && (
         <Modal title="Hướng dẫn cho người mới" close={close}>
           <Guide
@@ -741,7 +825,14 @@ function App() {
             Chế độ tối
             <input type="checkbox" checked={dark} onChange={(e) => set({ dark: e.target.checked })} />
           </label>
-          <p>Kết quả được lưu trên trình duyệt này. Bạn có thể xuất tệp CSV trong phần Lịch sử giải.</p>
+          <Wallpaper wall={wall} select={(theme) => set({ theme })} />
+          <button className="wide secondary" onClick={() => open('backup')}>
+            <Download />
+            Nhập / xuất dữ liệu
+          </button>
+          <p>
+            Tự lưu vào hồ sơ <b>{user.name}</b> trên trình duyệt này.
+          </p>
           <button className="wide primary" onClick={close}>
             Xong
           </button>
@@ -751,7 +842,7 @@ function App() {
         <Modal title="Chi tiết lượt giải" close={close}>
           <div className="resultTime">{format(score(selected))}</div>
           <div className="penalties">
-            {['', '+2', 'DNF'].map((value) => (
+            {(selected.ms == null ? ['DNF'] : ['', '+2', 'DNF']).map((value) => (
               <button
                 key={value}
                 className={selected.penalty === value ? 'chosen' : ''}
@@ -766,7 +857,9 @@ function App() {
             ))}
           </div>
           <p>
-            {new Date(selected.id).toLocaleString('vi-VN')} · Gốc {format(selected.ms)}
+            {new Date(selected.id).toLocaleString('vi-VN')}
+            {selected.ms != null && ' · Gốc ' + format(selected.ms)}
+            {selected.inspectionMs != null && ' · Quan sát ' + format(selected.inspectionMs) + ' s'}
           </p>
           <b className="sequence">{selected.seq}</b>
           <Illustration n={selected.n} moves={selected.seq.split(' ')} time={null} image />
@@ -828,4 +921,6 @@ function App() {
     </>
   )
 }
-createRoot(document.getElementById('root')).render(<App />)
+createRoot(document.getElementById('root')).render(
+  <Profiles>{(accounts) => <App key={accounts.user.id} accounts={accounts} />}</Profiles>,
+)

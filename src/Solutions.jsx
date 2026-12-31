@@ -152,7 +152,7 @@ export default function Methods({ n, label, moves, full, toggleFull, speed, setS
         ? 'Giữ màu trắng ở trên và xanh lá ở trước khi bắt đầu.'
         : 'Đối chiếu hình trộn ban đầu với khối của bạn trước khi giải.'
   return (
-    <div className="methods">
+    <div id="solution" className="methods" role="region" aria-label="Cách giải dãy trộn hiện tại">
       {n === 3 && (
         <div className="methodTabs">
           {['', ...Object.keys(lessons)].map((name) => (
@@ -168,8 +168,6 @@ export default function Methods({ n, label, moves, full, toggleFull, speed, setS
             {method ? <Layers /> : <Sparkles />}
             {method || 'Cách giải'} · {label}
           </h2>
-          <div className="scrambleLabel">Dãy trộn hiện tại</div>
-          <p className="original">{moves.join(' ')}</p>
           {lesson && (
             <div className="stages">
               {stages.map(([name], i) => (

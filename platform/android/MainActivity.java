@@ -14,6 +14,8 @@ import java.io.*;
 public final class MainActivity extends Activity {
     private static final String BASE="https://appassets.androidplatform.net/";
     private static final int SAVE=40;
+    private static final int PICK=41;
+    private ValueCallback<Uri[]> picker;
     private WebView web;
     private final Files files=new Files();
     private final FrameLayout.LayoutParams fill=new FrameLayout.LayoutParams(-1,-1);
@@ -54,6 +56,19 @@ public final class MainActivity extends Activity {
                 return new WebResourceResponse("text/plain","UTF-8",404,"Missing",null,new ByteArrayInputStream(new byte[0]));
             }
         });
+        web.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> result,FileChooserParams params){
+                if(picker!=null)return false;
+                boolean images=false;
+                for(String type:params.getAcceptTypes())if(type.contains("image/"))images=true;
+                Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType(images?"image/*":"*/*");
+                picker=result;
+                try{startActivityForResult(pick,PICK);}
+                catch(ActivityNotFoundException e){picker=null;result.onReceiveValue(null);}
+                return true;
+            }
+        });
         web.addJavascriptInterface(files,"CubeFiles");
         web.loadUrl(BASE+"index.html");
     }
@@ -66,9 +81,9 @@ public final class MainActivity extends Activity {
         private FileOutputStream stream;
         private String name,mime;
         @JavascriptInterface public synchronized boolean begin(String filename){
-            if(pending!=null||filename==null||!filename.matches("CubeFlow-[A-Za-z0-9-]{1,70}\\.(png|webm|mp4|csv)"))return false;
+            if(pending!=null||filename==null||!filename.matches("CubeFlow-[A-Za-z0-9-]{1,70}\\.(png|webm|mp4|csv|json)"))return false;
             name=filename;
-            mime=name.endsWith(".png")?"image/png":name.endsWith(".csv")?"text/csv":name.endsWith(".mp4")?"video/mp4":"video/webm";
+            mime=name.endsWith(".json")?"application/json":name.endsWith(".png")?"image/png":name.endsWith(".csv")?"text/csv":name.endsWith(".mp4")?"video/mp4":"video/webm";
             try{
                 pending=File.createTempFile("cubeflow-",".tmp",getCacheDir());
                 stream=new FileOutputStream(pending);
@@ -108,6 +123,11 @@ public final class MainActivity extends Activity {
     }
     @Override public void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==PICK&&picker!=null){
+            Uri selected=data==null?null:data.getData();
+            picker.onReceiveValue(result==RESULT_OK&&selected!=null&&"content".equals(selected.getScheme())?new Uri[]{selected}:null);
+            picker=null;
+        }
         if(request==SAVE){
             final Uri target=data==null?null:data.getData();
             if(result==RESULT_OK&&target!=null&&"content".equals(target.getScheme()))new Thread(()->files.save(target)).start();

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { Maximize, Minimize, Trophy } from 'lucide-react'
+import { Maximize, Minimize, Trophy, Hourglass, X } from 'lucide-react'
 import { IconBtn } from './Player'
 export function format(ms) {
   if (ms === Infinity) return 'DNF'
@@ -54,12 +54,41 @@ export const Metrics = React.memo(function Metrics({ rows }) {
     </div>
   )
 })
-export function Timer({ hold, rows, last, onResult, onArm, enabled, full, toggleFull }) {
+export function Timer({
+  hold,
+  rows,
+  last,
+  onResult,
+  onArm,
+  enabled,
+  full,
+  toggleFull,
+  inspection,
+  allowInspection,
+  toggleInspection,
+  difference,
+}) {
+  const wca = inspection && allowInspection
+  const [elapsed, showElapsed] = useState(null)
+  const inspecting = elapsed != null
+  const audio = useRef()
+  function cue() {
+    const ctx = audio.current
+    if (!ctx || ctx.state !== 'running') return
+    const note = ctx.createOscillator(),
+      volume = ctx.createGain()
+    note.frequency.value = 880
+    volume.gain.value = 0.09
+    volume.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.24)
+    note.connect(volume).connect(ctx.destination)
+    note.start()
+    note.stop(ctx.currentTime + 0.25)
+  }
   const [phase, setPhase] = useState('idle')
   const digits = useRef(null)
   const session = useRef({ phase: 'idle' }),
     current = useRef()
-  current.current = { hold, onResult, onArm, enabled }
+  current.current = { hold, onResult, onArm, enabled, wca }
   const busy = phase === 'running',
     active = phase !== 'idle'
   function change(value) {
@@ -69,22 +98,71 @@ export function Timer({ hold, rows, last, onResult, onArm, enabled, full, toggle
   function abort() {
     clearTimeout(session.current.wait)
     cancelAnimationFrame(session.current.frame)
+    session.current.since = null
+    session.current.input = null
+    showElapsed(null)
     change('idle')
+  }
+  function expire() {
+    abort()
+    current.current.onResult(null, 'DNF', 17000)
+  }
+  function observe() {
+    const s = session.current
+    s.since = performance.now()
+    change('inspecting')
+    let lastSecond = -1
+    function tick() {
+      if (s.since == null) return
+      const ms = performance.now() - s.since
+      if (ms >= 17000) return expire()
+      const sec = Math.floor(ms / 1000)
+      if (sec !== lastSecond) {
+        showElapsed(sec)
+        if (sec === 8 || sec === 12) cue()
+        lastSecond = sec
+      }
+      s.frame = requestAnimationFrame(tick)
+    }
+    tick()
+  }
+  function releaseEarly() {
+    const s = session.current
+    if (s.since == null) return abort()
+    clearTimeout(s.wait)
+    s.input = null
+    change('inspecting')
   }
   function arm(input) {
     const s = session.current
-    if (!current.current.enabled || s.phase !== 'idle') return
+    if (!current.current.enabled || !['idle', 'inspecting'].includes(s.phase)) return
     s.input = input
-    current.current.onArm()
+    if (s.phase === 'idle') {
+      current.current.onArm()
+      if (current.current.wca) {
+        try {
+          audio.current ??= new AudioContext()
+          audio.current.resume().catch(() => {})
+        } catch {}
+        change('uncover')
+        return
+      }
+    }
     change(current.current.hold ? 'holding' : 'ready')
     if (current.current.hold) s.wait = setTimeout(() => change('ready'), current.current.hold)
   }
   function start(input) {
     const s = session.current
     if (input !== s.input) return
-    if (s.phase === 'holding') return abort()
+    if (s.phase === 'uncover') return observe()
+    if (s.phase === 'holding') return releaseEarly()
     if (s.phase !== 'ready') return
     s.start = performance.now()
+    s.inspectionMs = s.since == null ? null : Math.floor(s.start - s.since)
+    if (s.inspectionMs >= 17000) return expire()
+    s.since = null
+    cancelAnimationFrame(s.frame)
+    showElapsed(null)
     change('running')
     let painted = -1,
       width = 0
@@ -97,7 +175,7 @@ export function Timer({ hold, rows, last, onResult, onArm, enabled, full, toggle
         digits.current.textContent = value
         if (value.length !== width) {
           width = value.length
-          digits.current.style.setProperty('--size', Math.min(25, 148 / width) + 'cqw')
+          digits.current.style.setProperty('--size', Math.min(34, 143 / width) + 'cqw')
         }
       }
       s.frame = requestAnimationFrame(frame)
@@ -107,7 +185,8 @@ export function Timer({ hold, rows, last, onResult, onArm, enabled, full, toggle
   function stop() {
     const ms = Math.floor((performance.now() - session.current.start) / 10) * 10
     abort()
-    current.current.onResult(ms)
+    const inspectionMs = session.current.inspectionMs
+    current.current.onResult(ms, inspectionMs >= 15000 ? '+2' : '', inspectionMs)
   }
   useEffect(() => {
     function down(e) {
@@ -139,7 +218,7 @@ export function Timer({ hold, rows, last, onResult, onArm, enabled, full, toggle
       }
     }
     function blur() {
-      if (['holding', 'ready'].includes(session.current.phase)) abort()
+      if (['holding', 'ready', 'uncover'].includes(session.current.phase)) releaseEarly()
     }
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
@@ -147,6 +226,7 @@ export function Timer({ hold, rows, last, onResult, onArm, enabled, full, toggle
     window.addEventListener('blur', blur)
     return () => {
       abort()
+      audio.current?.close().catch(() => {})
       window.removeEventListener('keydown', down)
       window.removeEventListener('keyup', up)
       window.removeEventListener('pointerdown', pointer, true)
@@ -156,9 +236,22 @@ export function Timer({ hold, rows, last, onResult, onArm, enabled, full, toggle
   useEffect(() => {
     if (!enabled) abort()
   }, [enabled])
-  const number = format(active ? 0 : (last ?? 0))
+  const number = inspecting
+    ? elapsed >= 15
+      ? '+2'
+      : String(15 - elapsed)
+    : format(active ? 0 : (last ?? 0))
   return (
-    <section className={'panel timer ' + phase + (full ? ' full' : '')} aria-label="Đồng hồ">
+    <section
+      className={
+        'panel timer ' +
+        phase +
+        (full ? ' full' : '') +
+        (inspecting ? ' inspection' : '') +
+        (elapsed >= 15 ? ' overdue' : '')
+      }
+      aria-label="Đồng hồ"
+    >
       <div className="toolbar">
         <span className="status">
           <i />
@@ -168,16 +261,45 @@ export function Timer({ hold, rows, last, onResult, onArm, enabled, full, toggle
               holding: 'Giữ thêm chút nữa',
               ready: 'Thả để bắt đầu',
               running: 'Đang bấm giờ',
+              uncover: 'Thả để quan sát',
+              inspecting: 'Quan sát',
             }[phase]
           }
         </span>
-        <IconBtn disabled={active} title={full ? 'Thu nhỏ' : 'Phóng to đồng hồ'} onClick={toggleFull}>
-          {full ? <Minimize /> : <Maximize />}
-        </IconBtn>
+        <div className="actions">
+          {inspecting ? (
+            <IconBtn title="Hủy quan sát" onClick={abort}>
+              <X />
+            </IconBtn>
+          ) : (
+            <>
+              {allowInspection && (
+                <button
+                  disabled={active}
+                  className="inspectSwitch"
+                  title="Quan sát 15 giây theo WCA"
+                  aria-label="Quan sát 15 giây theo WCA"
+                  aria-pressed={wca}
+                  onClick={toggleInspection}
+                >
+                  <Hourglass />
+                  15 giây
+                </button>
+              )}
+              <IconBtn
+                disabled={active}
+                title={full ? 'Thu nhỏ' : 'Phóng to đồng hồ'}
+                onClick={toggleFull}
+              >
+                {full ? <Minimize /> : <Maximize />}
+              </IconBtn>
+            </>
+          )}
+        </div>
       </div>
       <button
         id="digits"
-        aria-label="Giữ rồi thả để bấm giờ"
+        aria-label={wca && !active ? 'Bắt đầu quan sát' : 'Giữ rồi thả để bấm giờ'}
         onContextMenu={(e) => e.preventDefault()}
         onPointerDown={(e) => {
           if (e.button === 0 && e.isPrimary) {
@@ -187,24 +309,41 @@ export function Timer({ hold, rows, last, onResult, onArm, enabled, full, toggle
         }}
         onPointerUp={(e) => start(e.pointerId)}
         onPointerCancel={() => {
-          if (!busy) abort()
+          if (!busy) releaseEarly()
         }}
       >
         <span
           key={busy ? 'live' : 'value'}
           ref={digits}
           className="digits"
-          style={{ '--size': Math.min(25, 148 / number.length) + 'cqw' }}
+          style={{ '--size': Math.min(34, 143 / number.length) + 'cqw' }}
         >
           {number}
         </span>
+        {!active && difference}
         <span className="instructions">
           {busy ? (
             'Nhấn phím bất kỳ hoặc chạm để dừng'
+          ) : phase === 'uncover' ? (
+            'Thả để quan sát'
+          ) : phase === 'inspecting' ? (
+            <>
+              <span className="desktopHint">
+                Giữ <kbd>Space</kbd> rồi thả để giải
+              </span>
+              <span className="touchHint">Chạm giữ rồi thả để giải</span>
+            </>
           ) : phase === 'holding' ? (
             'Giữ đến khi số chuyển xanh'
           ) : phase === 'ready' ? (
             'Thả tay để bắt đầu'
+          ) : wca ? (
+            <>
+              <span className="desktopHint">
+                Nhấn <kbd>Space</kbd> để quan sát
+              </span>
+              <span className="touchHint">Chạm để quan sát</span>
+            </>
           ) : (
             <>
               <span className="desktopHint">
@@ -214,6 +353,13 @@ export function Timer({ hold, rows, last, onResult, onArm, enabled, full, toggle
             </>
           )}
         </span>
+        {inspecting && (
+          <span className="inspectionInfo" role="status">
+            {elapsed >= 15
+              ? 'Phạt +2 · Còn ' + (17 - elapsed) + ' giây trước DNF'
+              : elapsed + ' giây đã qua'}
+          </span>
+        )}
       </button>
       <Metrics rows={rows} />
     </section>

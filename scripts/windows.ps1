@@ -18,3 +18,5 @@ $csc="$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
 if ($LASTEXITCODE) { throw 'Compilation failed' }
 Compress-Archive -Path "$target/*" -DestinationPath dist/CubeFlow-Windows-x64.zip -Force
 
+& $csc /nologo /codepage:65001 /optimize+ /platform:x64 /target:winexe /win32icon:assets\CubeFlow.ico /win32manifest:platform\windows\app.manifest /out:dist\CubeFlow.exe /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll /resource:dist\CubeFlow-Windows-x64.zip,CubeFlow.zip platform\windows\Portable.cs
+if ($LASTEXITCODE) { throw 'Portable build failed' }
