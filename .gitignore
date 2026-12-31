@@ -1,0 +1,11 @@
+node_modules/
+.build/
+.local/
+.tools/
+dist/
+*.keystore
+*.jks
+*.idsig
+*.log
+.env*
+
