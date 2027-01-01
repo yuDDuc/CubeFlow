@@ -63,6 +63,9 @@ for (const w of [400, 600])
     )
 font('Manrope', '-variable/manrope/files/manrope-latin-wght-normal.woff2', '200 800')
 const licenses =
+  'Selected algorithms from @moishy/algsets, originally compiled from SpeedCubeDB and other sources. https://github.com/moishy-r/moishy-cubing/tree/23812ab1b85691ce7599048b0081ab320692ecaf/packages/algsets\n' +
+  read('assets/algsets-LICENSE.txt') +
+  '\n' +
   'Cubing.js 0.66.1 © The js.cubing.net team (MPL 2.0 https://mozilla.org/MPL/2.0/). Source available at https://registry.npmjs.org/cubing/-/cubing-0.66.1.tgz\n@cubing/lazy-promise © Lucas Garron, MIT.\n' +
   [
     '@fontsource/be-vietnam-pro',
