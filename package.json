@@ -18,6 +18,7 @@
   "scripts": {
     "build": "node scripts/build.cjs",
     "test": "node tests/white-check.cjs && node tests/smoke.cjs && node tests/profiles.cjs",
+    "test:library": "node tests/algorithms.cjs && node tests/families.cjs && node tests/names.cjs && node tests/oll-setup.cjs && node tests/grip.cjs",
     "dev": "node scripts/serve.cjs",
     "build:windows": "npm run build && pwsh -NoProfile -File scripts/windows.ps1",
     "build:android": "npm run build && pwsh -NoProfile -File scripts/android.ps1",
