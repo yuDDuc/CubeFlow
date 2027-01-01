@@ -1,77 +1,157 @@
-# CubeFlow 1.2
+<div align="center">
 
-CubeFlow là đồng hồ Rubik tiếng Việt chạy ngoại tuyến. Giao diện dùng Preact. Các bản Windows và Android dùng chung giao diện với web và tận dụng WebView trên thiết bị.
+<img src="assets/icon-192.png" width="72" alt="">
 
-## Chạy ngay
+# CubeFlow
 
-| Nền tảng | Tệp trong thư mục dự án | Cách mở |
+[![release](https://img.shields.io/github/v/release/yuDDuc/CubeFlow?style=flat)](https://github.com/yuDDuc/CubeFlow/releases)
+[![downloads](https://img.shields.io/github/downloads/yuDDuc/CubeFlow/total?style=flat)](https://github.com/yuDDuc/CubeFlow/releases)
+[![stars](https://img.shields.io/github/stars/yuDDuc/CubeFlow?style=flat)](https://github.com/yuDDuc/CubeFlow/stargazers)
+[![platforms](https://img.shields.io/badge/platforms-Web%20%7C%20Windows%20%7C%20Android-2577b8?style=flat)](#dev)
+[![node](https://img.shields.io/badge/node-24-45952f?style=flat)](https://nodejs.org/)
+[![preact](https://img.shields.io/badge/Preact-10-673ab8?style=flat)](https://preactjs.com/)
+
+**Đồng hồ Rubik tiếng Việt, dùng được cả khi ngoại tuyến.**
+
+Trộn theo mô hình 3D, bấm giờ và xem lại từng nước giải trên chính dãy vừa trộn.
+
+[**Tải CubeFlow**](https://github.com/yuDDuc/CubeFlow/releases/latest) · [Bấm giờ](#timer) · [Luyện công thức](#practice) · [Sao lưu](#backup) · [Chạy từ mã nguồn](#dev)
+
+</div>
+
+![Đồng hồ CubeFlow và mô hình 3D đang hướng dẫn nước xoay thứ 7 của dãy trộn](docs/images/timer.png)
+
+## Chọn bản phù hợp
+
+Mở [GitHub Releases](https://github.com/yuDDuc/CubeFlow/releases/latest) và tìm mục **Assets**. Nếu muốn thử ngay trên máy tính, tải `CubeFlow.html` rồi mở bằng trình duyệt.
+
+| Bạn dùng | Chọn tệp | Cách mở |
 | --- | --- | --- |
-| Windows x64 | `dist/CubeFlow.exe` | Mở trực tiếp. Bản một tệp tự mở từ bộ nhớ đệm theo phiên bản. Nếu dùng bản ZIP, giải nén toàn bộ `dist/CubeFlow-Windows-x64.zip` trước khi chạy. Cần .NET Framework 4.6.2 trở lên và [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). |
-| Android | `dist/CubeFlow-Android.apk` | Bản cài thử cá nhân cho Android 8 trở lên. Cần Android System WebView hiện đại, khuyến nghị bản mới nhất. APK dùng chứng chỉ debug cục bộ. |
-| Web offline | `dist/CubeFlow.html` | Mở bằng trình duyệt hiện đại có DecompressionStream. Không cần chạy server. |
-| PWA | `dist/web/` | Phục vụ nguyên thư mục qua HTTPS. Mở đường dẫn trong Safari trên iPhone và chọn Chia sẻ → Thêm vào Màn hình chính. Trên Android hoặc PC, chọn cài ứng dụng trong trình duyệt. Đợi lần đầu tải xong để lưu ngoại tuyến. |
+| Windows 64-bit | `CubeFlow.exe` | Chạy trực tiếp. Nếu máy thiếu [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), hãy cài trước khi mở. |
+| Android 8 trở lên | `CubeFlow-Android.apk` | Cài bản thử nghiệm trên điện thoại. |
+| Trình duyệt trên máy tính | `CubeFlow.html` | Mở tệp đã tải. Mọi thứ cần để chạy đều nằm trong tệp. |
+| iPhone, iPad hoặc thiết bị dùng PWA | Bản web qua HTTPS | Mở trang đã triển khai bằng Safari, chọn **Chia sẻ → Thêm vào Màn hình chính**. Đợi lần tải đầu tiên hoàn tất trước khi dùng ngoại tuyến. |
 
-Tệp ZIP của PWA là bộ tệp triển khai web. Bản Windows chưa ký mã. APK dùng bộ chọn tệp hệ thống khi nhập dữ liệu, chọn ảnh nền hoặc xuất tệp và không xin quyền Internet. Lịch sử lưu riêng theo từng ứng dụng và hồ sơ trình duyệt. Xuất CSV từ menu Lịch sử giải trước khi gỡ hoặc xóa dữ liệu ứng dụng.
+Bản Windows chưa ký mã. Nếu chọn `CubeFlow-Windows-x64.zip`, hãy giải nén cả thư mục trước khi chạy. APK dùng chữ ký thử nghiệm. Gói PWA dành cho người [tự triển khai web](#dev).
 
-## Tập luyện
+> **Bạn đang dùng v1.2.0?** Tab **Cách giải** mở thẳng lời giải của dãy hiện tại. Thư viện công thức và nút **Xem setup** trong hình bên dưới được thêm sau v1.2.0. Để dùng ngay, hãy [chạy nhánh `main`](#dev).
 
-- Mở **Cách giải** để luyện công thức. Chọn **Giải dãy trộn hiện tại** để xem lời giải riêng cho lần trộn trên đồng hồ.
-- Bật “15 giây” trên đồng hồ. Chạm hoặc nhấn rồi thả Space để bắt đầu quan sát. Giữ rồi thả lần nữa để giải. Có tín hiệu ở giây 8 và 12. Từ 15,00 giây tính +2. Đến 17,00 giây tự ghi DNF. Có thể hủy bằng Esc hoặc nút ×. Chế độ này tắt cho bịt mắt và FM. Xem [quy định WCA A3 và A4](https://www.worldcubeassociation.org/regulations/#A3).
-- Dưới kết quả, số âm màu xanh là nhanh hơn, số dương màu đỏ là chậm hơn so với lượt liền trước trong cùng phiên và loại Rubik. Đã cộng phạt +2. Bỏ so sánh khi có DNF.
-- Trộn theo dãy với mặt trắng ở trên và mặt xanh lá ở trước. Xem từng nước, thay tốc độ, chuyển video sang ảnh hoặc kéo mô hình để xem góc khác.
-- Khi chuyển sang giải 3×3, giữ tâm xanh lá ở trước rồi xoay cả khối nửa vòng để tâm trắng xuống dưới. CFOP và Cơ bản bắt đầu bằng Cross trắng. Roux, ZZ và Rút gọn cũng dùng dãy hiện tại.
-- Giữ Space hoặc giữ vào chữ số. Thả khi đồng hồ chuyển xanh và chạm hoặc bấm phím lần nữa để dừng. Esc hủy lượt.
-- Bộ giải 3×3 không bảo đảm tối ưu tuyệt đối. Các loại khối khác dùng dãy đảo ngược. Chế độ FM và MBLD phục vụ tập luyện với đồng hồ, chưa có chấm điểm thi đấu chuyên biệt.
+<a id="timer"></a>
 
-## Hồ sơ và sao lưu
+## Bấm giờ lần đầu
 
-Nhấn tên hoặc chữ cái góc trên để thêm, đổi tên hay chuyển người chơi. Mỗi hồ sơ dùng localStorage cho lịch sử và cài đặt, IndexedDB cho ảnh. Dữ liệu của bản 1.1 trên cùng địa chỉ thuộc về Người chơi 1. Trình duyệt sẽ nhớ hồ sơ dùng gần nhất. Các hồ sơ trên cùng máy không có mật khẩu và không tự đồng bộ qua mạng. Thay hình nền trong Cài đặt.
+1. **Trộn khối.** Chọn 3×3, cầm mặt trắng ở trên và mặt xanh lá hướng về bạn. Nhấn ▶ để xem từng nước. Nếu bị lỡ một bước, chọn ký hiệu trong dãy để xem lại. Chuyển sang **Ảnh** để đối chiếu cả sáu mặt.
+2. **Bắt đầu.** Giữ <kbd>Space</kbd> hoặc chạm giữ các chữ số. Khi đồng hồ chuyển xanh, thả ra và bắt đầu giải.
+3. **Dừng.** Nhấn một phím hoặc chạm đồng hồ. CubeFlow lưu kết quả và tạo dãy mới. Chọn một lượt trong **Lịch sử giải** để xem lại dãy cũ.
 
-Trong Cài đặt hoặc menu Lịch sử, chọn Nhập / xuất dữ liệu. Xuất JSON để sao lưu trước khi xóa dữ liệu, đổi trình duyệt, địa chỉ web hoặc thiết bị. Nhập JSON tạo hồ sơ mới. CSV của CubeFlow lưu một loại Rubik trong một phiên, nhập vào phiên đang chọn và bỏ qua mã thời gian trùng. Chế độ riêng tư có thể xóa dữ liệu khi đóng.
+Số âm màu xanh cho biết bạn nhanh hơn lượt trước trong cùng phiên và cùng loại Rubik. Số dương màu đỏ cho biết bạn chậm hơn. **Ao5** và **Ao12** là trung bình của 5 và 12 lượt gần nhất sau khi bỏ một lượt nhanh nhất và một lượt chậm nhất.
 
-## Triển khai web
+<details>
+<summary><strong>Tập quan sát 15 giây</strong></summary>
 
-[Triển khai từ repo bằng Render Blueprint](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FyuDDuc%2FCubeFlow). Cần tài khoản Render có quyền đọc repo riêng tư. Cấu hình trong `render.yaml` tạo Static Site riêng bằng `npm ci && npm run build` và chỉ phục vụ `dist/web`. Dữ liệu người chơi ở trình duyệt của từng người.
+Bật **15 giây**, nhấn rồi thả <kbd>Space</kbd> hoặc chạm đồng hồ để bắt đầu quan sát. Giữ rồi thả lần nữa để giải. Nhấn <kbd>Esc</kbd> để hủy.
 
-## Thư viện công thức 3×3
+| Thời gian quan sát | CubeFlow xử lý |
+| --- | --- |
+| 8 và 12 giây | Báo thời gian |
+| Từ 15 đến dưới 17 giây | Cộng 2 giây vào kết quả |
+| Từ 17 giây | Ghi DNF, tức lượt giải không hoàn thành |
 
-Mở `#cong-thuc` để chọn CFOP, F2L, OLL, PLL, ZBLL, COLL hoặc CMLL. Tìm bằng mã, tên không dấu hoặc dãy xoay. Nút **Lưu** đánh dấu công thức cho hồ sơ đang dùng. Mục ZBLL gồm 472 trường hợp và 21 PLL.
+Chế độ này tắt khi tập bịt mắt hoặc thi ít nước nhất. Xem [quy định WCA, phần A3 và A4](https://www.worldcubeassociation.org/regulations/#A3).
 
-1. Chọn một trường hợp, ví dụ `#oll-23` cho chữ U (Đèn pha).
-2. Cầm khối đã giải với tâm vàng ở trên, xanh lá ở trước. Làm theo **Xem setup** để tạo tình huống.
-3. Giữ nguyên hướng cầm và so hai mặt với hình **Trước** và **Phải**. Các ô xám có thể bỏ qua. Với OLL 23, hai góc vàng của mặt trước hướng về bạn.
-4. Chọn **Xem giải** để phát công thức hoặc chọn từng nước để xem chậm.
+</details>
 
-Dữ liệu được chọn từ [@moishy/algsets](https://github.com/moishy-r/moishy-cubing/tree/23812ab1b85691ce7599048b0081ab320692ecaf/packages/algsets) theo [giấy phép MIT](assets/algsets-LICENSE.txt). Cách gọi và nhóm trường hợp tham khảo [H2 Rubik](https://rubikonline.vn/57-cong-thuc-oll-tao-mat-vang-cfop/), [Anim](https://anim.vn/giai-nhanh/28-cfop-t6-2look-oll/) và [Cubestudy](https://cubestudy.vn/hoc/cong-thuc-pll/). Số thứ tự F2L có thể khác giữa các tài liệu.
+<details>
+<summary><strong>18 nội dung luyện tập</strong></summary>
 
-## Phát triển
+- Khối lập phương từ 2×2 đến 7×7.
+- 3×3 một tay, 3×3 ít nước nhất, bịt mắt 3×3, 4×4, 5×5 và bịt mắt nhiều khối 3×3.
+- Clock, Megaminx, Pyraminx, Skewb, FTO và Square-1.
 
-Mã nguồn nằm trong `src/`, phần tích hợp thiết bị nằm trong `platform/`. Dùng Node.js 24, npm và PowerShell 7 trên Windows. Chạy từ thư mục gốc.
+Với FM và MBLD, CubeFlow hỗ trợ bấm giờ luyện tập. Ứng dụng chưa chấm điểm riêng cho hai nội dung này.
 
-```powershell
+</details>
+
+<a id="practice"></a>
+
+## Xem lời giải hoặc luyện một trường hợp
+
+**Đang bí ở dãy vừa trộn?** Vào **Cách giải → Giải dãy trộn hiện tại**. Với 3×3, giữ tâm xanh lá ở trước và xoay cả khối để tâm trắng xuống dưới. Chọn **Cơ bản** hoặc **CFOP** để bắt đầu bằng dấu cộng trắng. Bạn cũng có thể thử **Roux**, **ZZ** hoặc **Rút gọn**. Lời giải có thể dài hơn phương án ngắn nhất. Với các khối khác, ứng dụng hướng dẫn đảo ngược dãy trộn.
+
+**Muốn tập đi tập lại một trường hợp?** Mở **Cách giải** và tìm bằng mã, tên tiếng Việt không dấu hoặc dãy xoay. Nhấn **Lưu** để đánh dấu công thức trong hồ sơ của bạn.
+
+| Mục | Nội dung |
+| --- | --- |
+| CFOP | Bốn ví dụ từ Cross trắng đến hoán vị tầng cuối |
+| F2L | 41 trường hợp ghép góc và cạnh |
+| OLL | 57 trường hợp làm vàng mặt trên |
+| PLL | 21 trường hợp hoán vị tầng cuối |
+| ZBLL | 472 trường hợp và 21 PLL |
+| COLL và CMLL | 40 COLL và 42 CMLL để luyện giải bốn góc tầng trên |
+
+### Thử OLL 23 · Chữ U (Đèn pha)
+
+1. Tìm `OLL 23` hoặc `den pha`. Cầm khối đã giải với mặt vàng ở trên và mặt xanh lá hướng về bạn.
+2. Nhấn **Xem setup** và làm theo từng nước để tạo đúng trường hợp.
+3. Giữ nguyên hướng cầm. Hai ô vàng ở hai góc trên của mặt trước chính là cặp đèn pha. Bỏ qua các ô màu xám.
+4. Nhấn **Xem giải**. Nước đầu tiên là **R2**, tức xoay mặt phải 180°.
+
+<p align="center">
+  <img src="docs/images/oll-23.png" width="620" alt="OLL 23 với hai góc vàng hướng ra trước, công thức giải và dãy setup">
+</p>
+
+<a id="backup"></a>
+
+## Giữ lịch sử khi đổi máy
+
+Chọn tên người chơi ở góc trên để tạo hoặc đổi hồ sơ. CubeFlow tự lưu trên thiết bị và mở lại hồ sơ gần nhất. Các hồ sơ dùng chung máy không có mật khẩu. Dữ liệu không tự đồng bộ giữa ứng dụng, trình duyệt hoặc các địa chỉ web.
+
+Trước khi đổi máy, gỡ ứng dụng hoặc xóa dữ liệu trình duyệt, vào **Cài đặt → Nhập / xuất dữ liệu**.
+
+| Mục đích | Chọn | Khi nhập lại |
+| --- | --- | --- |
+| Chuyển cả hồ sơ, gồm lịch sử, cài đặt và hình nền | **Xuất hồ sơ JSON** | Tạo hồ sơ mới, giữ nguyên hồ sơ cũ |
+| Phân tích một phiên bằng bảng tính | **Xuất phiên CSV** | Thêm các lượt từ CSV của CubeFlow vào phiên đang chọn và bỏ qua lượt trùng |
+
+Trên máy mới, chọn **Nhập JSON hoặc CSV** rồi mở tệp đã lưu. Tránh dùng cửa sổ riêng tư nếu muốn giữ kết quả sau khi đóng trình duyệt.
+
+<a id="dev"></a>
+
+## Chạy từ mã nguồn
+
+Cài Node.js 24 và npm. Từ thư mục gốc của repo, chạy lần lượt các lệnh sau.
+
+```sh
 npm ci
 npm run build
-npm test
-npm run test:library
 npm run dev
 ```
 
-`npm run dev` phục vụ bản web đã build trên http://127.0.0.1:4173. Chạy lại build sau khi sửa mã. Kiểm thử giao diện dùng Edge cài trên máy qua Playwright. `tests/profiles.cjs` kiểm tra thời gian quan sát, lưu hồ sơ, nhập xuất và giao diện. Tệp `tests/white-check.cjs` đối chiếu trạng thái các mặt, Cross và kết quả cuối của bốn phương pháp với cubejs.
+Mở [đồng hồ](http://127.0.0.1:4173/), [thư viện](http://127.0.0.1:4173/#cong-thuc) hoặc [OLL 23](http://127.0.0.1:4173/#oll-23). Chạy lại `npm run build` sau khi sửa mã. Bạn cũng có thể mở thẳng `dist/CubeFlow.html` sau khi build.
 
-`npm run test:library` kiểm tra trạng thái khối, nhóm công thức, tìm kiếm, hướng cầm và việc phát Setup rồi giải trên bản HTML đã build.
+<details>
+<summary><strong>Kiểm thử và đóng gói</strong></summary>
 
-### Windows
+Giao diện Preact nằm trong [src](src/). Mã tích hợp Windows và Android nằm trong [platform](platform/). Các bài kiểm thử giao diện dùng Playwright với Microsoft Edge.
 
-Máy build cần .NET Framework 4.x kèm csc.exe. Chạy `npm run build:windows`. Script tự lấy WebView2 SDK 1.0.4402.50 từ NuGet vào `.tools/webview2` nếu chưa đặt biến WEBVIEW2_SDK trỏ đến thư mục SDK đã giải nén. Bản phân phối gồm tệp thực thi, thư viện WebView2 và thư mục app. Chạy `dist/CubeFlow.exe --smoke` để kiểm tra khởi động trong hồ sơ tạm.
+| Lệnh | Kết quả |
+| --- | --- |
+| `npm test` | Kiểm tra bộ giải, đồng hồ, hồ sơ, sao lưu và giao diện |
+| `npm run test:library` | Kiểm tra nhóm công thức, hướng cầm, tìm kiếm và phát lại 698 mục, gồm cả các ví dụ và PLL trong ZBLL |
+| `npm run build:windows` | Tạo EXE và ZIP cho Windows x64 |
+| `npm run build:android` | Tạo APK thử nghiệm |
+| `npm run build:all` | Dựng cả hai bản ứng dụng |
 
-### Android
+**Windows.** Dùng PowerShell 7, .NET Framework 4.x với `csc.exe`. Script tải WebView2 SDK từ NuGet nếu chưa đặt `WEBVIEW2_SDK`. Kiểm tra khởi động bằng `dist/CubeFlow.exe --smoke`.
 
-Dùng JDK 17 và [Android SDK](https://developer.android.com/studio) với Platform 36 và Build Tools 36.0.0. Đặt JAVA_HOME, ANDROID_HOME rồi chạy `npm run build:android`. Script gọi aapt2, javac, D8, zipalign và apksigner. Giữ riêng `.local/cubeflow-debug.jks` để cài bản thử mới lên trên bản hiện tại. Không đưa khóa này vào Git hoặc gói phát hành. Cần khóa phát hành riêng nếu phân phối công khai.
+**Android.** Dùng JDK 17, [Android SDK](https://developer.android.com/studio) Platform 36 và Build Tools 36.0.0. Đặt `JAVA_HOME` và `ANDROID_HOME`. Giữ riêng khóa thử nghiệm `.local/cubeflow-debug.jks` để cài đè bản cũ. Không đưa khóa vào Git hay gói phát hành.
 
-Chạy `npm run build:all` khi cả hai bộ công cụ đã sẵn sàng. Không cần Rust, Android Studio hoặc Node.js để mở bản Windows đã build.
+**Web.** Triển khai thư mục `dist/web/` trên máy chủ tĩnh có HTTPS. Nếu dùng Render, [render.yaml](render.yaml) đã khai báo lệnh build và thư mục xuất bản.
 
-## Cách giảm tải
+</details>
 
-- Chỉ tải thư viện TwistyPlayer và Three.js khi chọn các khối đặc biệt. Sáu loại khối lập phương dùng Canvas riêng. Bản HTML độc lập mang theo gói mở rộng đã nén. PWA lưu bản sao trong bộ nhớ đệm.
-- Bộ giải chạy trong Web Worker và được giải phóng khi ngừng tra cứu. Khi bấm giờ, chỉ chữ số cần cập nhật mỗi nhịp. Danh sách lịch sử hiển thị theo nhóm 50 lượt.
-- Các bản build có thông báo giấy phép trong `licenses.txt` hoặc cuối tệp HTML. Nguồn [cubing.js](https://github.com/cubing/cubing.js) sử dụng MPL 2.0. Thư viện WebView2 đi kèm giấy phép của Microsoft.
+## Nguồn và giấy phép
+
+- Dữ liệu công thức từ [@moishy/algsets](https://github.com/moishy-r/moishy-cubing/tree/23812ab1b85691ce7599048b0081ab320692ecaf/packages/algsets) theo [giấy phép MIT](assets/algsets-LICENSE.txt).
+- Tên và nhóm trường hợp tham khảo [H2 Rubik](https://rubikonline.vn/57-cong-thuc-oll-tao-mat-vang-cfop/), [Anim](https://anim.vn/giai-nhanh/28-cfop-t6-2look-oll/) và [Cubestudy](https://cubestudy.vn/hoc/cong-thuc-pll/). Số thứ tự F2L có thể khác giữa các tài liệu.
+- [cubing.js](https://github.com/cubing/cubing.js) dùng MPL 2.0. Thông báo giấy phép nằm trong `licenses.txt` hoặc cuối tệp HTML độc lập. WebView2 đi kèm giấy phép của Microsoft.
