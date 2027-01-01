@@ -148,6 +148,9 @@ export function Backup({ data, accounts, wall, exportHistory, close, merge }) {
         inspection: !!d.inspection,
         dark: !!d.dark,
         last: rows.some((r) => r.id === d.last) ? d.last : null,
+        stars: Array.isArray(d.stars)
+          ? d.stars.filter((v) => typeof v === 'string' && /^[A-Z0-9]+-\d+$/.test(v)).slice(0, 1000)
+          : [],
         theme: ['plain', 'iris', 'night', 'peach', 'sea', 'photo'].includes(d.theme) ? d.theme : 'plain',
       }
       const id = crypto.randomUUID?.() || String(Date.now())

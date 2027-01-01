@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 import { Profiles, SwitchUser, Wallpaper, useWallpaper, storageKey } from './Profiles'
 import Methods from './Solutions'
+import Library from './Library'
 import { Backup } from './Backup'
 import { opening, faces } from './cube'
 import { generate, eventFor, events, hint } from './events'
@@ -306,7 +307,9 @@ function load(id) {
 function App({ accounts }) {
   const { user } = accounts
   const [data, update] = useState(() => load(user.id)),
-    [page, setPage] = useState('timer'),
+    [page, setPage] = useState(
+      ['#cong-thuc', '#f2l-41', '#oll-23'].includes(location.hash) ? 'library' : 'timer',
+    ),
     [menu, setMenu] = useState(''),
     [modal, setModal] = useState(''),
     [msg, setMsg] = useState(''),
@@ -500,9 +503,9 @@ function App({ accounts }) {
               Bấm giờ
             </button>
             <button
-              className={page === 'solution' ? 'active' : ''}
+              className={['library', 'solution'].includes(page) ? 'active' : ''}
               onClick={() => {
-                setPage('solution')
+                setPage('library')
                 setStep(-1)
               }}
             >
@@ -545,207 +548,231 @@ function App({ accounts }) {
         </div>
       </header>
       <main className="wrapper">
-        <section className="panel scramble" aria-label="Dãy trộn Rubik">
-          <div className="dropdown">
-            <button className="selectType" onClick={() => toggle('type')}>
-              <Grid3X3 />
-              {label}
-              <ChevronDown />
-            </button>
-            {menu === 'type' && (
-              <div className="menu eventMenu">
-                {events.map(([code, title, size, mode]) => (
+        {page === 'library' ? (
+          <Library
+            speed={speed}
+            setSpeed={(speed) => set({ speed })}
+            full={full === 'player'}
+            toggleFull={() => expand('player')}
+            stars={data.stars || []}
+            save={(stars) => set({ stars })}
+            solve={() => setPage('solution')}
+            toast={toast}
+          />
+        ) : (
+          <>
+            {page === 'solution' && (
+              <button className="backLibrary" onClick={() => setPage('library')}>
+                ← Thư viện công thức
+              </button>
+            )}
+            <section className="panel scramble" aria-label="Dãy trộn Rubik">
+              <div className="dropdown">
+                <button className="selectType" onClick={() => toggle('type')}>
+                  <Grid3X3 />
+                  {label}
+                  <ChevronDown />
+                </button>
+                {menu === 'type' && (
+                  <div className="menu eventMenu">
+                    {events.map(([code, title, size, mode]) => (
+                      <button
+                        key={code}
+                        className={event === code ? 'chosen' : ''}
+                        onClick={() => {
+                          if (event !== code) {
+                            nextEvent(code)
+                            setLast(null)
+                          }
+                          setMenu('')
+                        }}
+                      >
+                        {title}
+                        {mode && <small>{mode}</small>}
+                        {event === code && <Check />}
+                      </button>
+                    ))}
+                    {isCube && !multi && (
+                      <button
+                        className="importButton"
+                        onClick={() => {
+                          setDraft('')
+                          open('custom')
+                        }}
+                      >
+                        <PencilLine />
+                        Nhập dãy trộn
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+              <div
+                className={
+                  'moves' + (moves.length > 21 ? ' long' : '') + (n >= 4 || !isCube ? ' wideTurns' : '')
+                }
+              >
+                {moves.map((m, i) => (
                   <button
-                    key={code}
-                    className={event === code ? 'chosen' : ''}
+                    key={i}
+                    title={'Bước ' + (i + 1) + ' · ' + hint(n, m)}
+                    className={step === i + 1 ? 'highlight' : step > i + 1 ? 'passed' : ''}
                     onClick={() => {
-                      if (event !== code) {
-                        nextEvent(code)
-                        setLast(null)
-                      }
-                      setMenu('')
+                      if (page !== 'timer') {
+                        setPage('timer')
+                        setTimeout(() => player.current?.jump(i + 1), 50)
+                      } else player.current?.jump(i + 1)
                     }}
                   >
-                    {title}
-                    {mode && <small>{mode}</small>}
-                    {event === code && <Check />}
+                    {m}
                   </button>
                 ))}
-                {isCube && !multi && (
+              </div>
+              <div className="actions scrambleActions">
+                <IconBtn title="Sao chép dãy trộn" onClick={copy}>
+                  <Copy />
+                </IconBtn>
+                <button className="primary shuffle" onClick={newScramble}>
+                  <Shuffle />
+                  Trộn mới
+                </button>
+              </div>
+            </section>
+            {multi && (
+              <div className="batch">
+                <span>Khối đang xem</span>
+                {batch.map((s, i) => (
+                  <button className={s === seq ? 'chosen' : ''} key={i} onClick={() => change(s)}>
+                    {i + 1}
+                  </button>
+                ))}
+                <button title="Thêm khối" onClick={() => set({ batch: [...batch, generate(event)] })}>
+                  <Plus />
+                </button>
+                {batch.length > 2 && (
                   <button
-                    className="importButton"
+                    title="Bớt khối"
                     onClick={() => {
-                      setDraft('')
-                      open('custom')
+                      const rest = batch.slice(0, -1)
+                      change(rest.includes(seq) ? seq : rest[0], { batch: rest })
                     }}
                   >
-                    <PencilLine />
-                    Nhập dãy trộn
+                    −
                   </button>
                 )}
               </div>
             )}
-          </div>
-          <div
-            className={
-              'moves' + (moves.length > 21 ? ' long' : '') + (n >= 4 || !isCube ? ' wideTurns' : '')
-            }
-          >
-            {moves.map((m, i) => (
-              <button
-                key={i}
-                title={'Bước ' + (i + 1) + ' · ' + hint(n, m)}
-                className={step === i + 1 ? 'highlight' : step > i + 1 ? 'passed' : ''}
-                onClick={() => {
-                  if (page !== 'timer') {
-                    setPage('timer')
-                    setTimeout(() => player.current?.jump(i + 1), 50)
-                  } else player.current?.jump(i + 1)
-                }}
-              >
-                {m}
-              </button>
-            ))}
-          </div>
-          <div className="actions scrambleActions">
-            <IconBtn title="Sao chép dãy trộn" onClick={copy}>
-              <Copy />
-            </IconBtn>
-            <button className="primary shuffle" onClick={newScramble}>
-              <Shuffle />
-              Trộn mới
-            </button>
-          </div>
-        </section>
-        {multi && (
-          <div className="batch">
-            <span>Khối đang xem</span>
-            {batch.map((s, i) => (
-              <button className={s === seq ? 'chosen' : ''} key={i} onClick={() => change(s)}>
-                {i + 1}
-              </button>
-            ))}
-            <button title="Thêm khối" onClick={() => set({ batch: [...batch, generate(event)] })}>
-              <Plus />
-            </button>
-            {batch.length > 2 && (
-              <button
-                title="Bớt khối"
-                onClick={() => {
-                  const rest = batch.slice(0, -1)
-                  change(rest.includes(seq) ? seq : rest[0], { batch: rest })
-                }}
-              >
-                −
-              </button>
-            )}
-          </div>
-        )}
-        {page === 'solution' ? (
-          <Methods
-            label={label}
-            key={version}
-            {...{ n, moves, speed }}
-            full={full === 'player'}
-            toggleFull={() => expand('player')}
-            goTimer={() => setPage('timer')}
-            setSpeed={(speed) => set({ speed })}
-          />
-        ) : (
-          <div className={page === 'timer' ? 'workspace' : 'statsLayout'}>
-            {page === 'timer' ? (
-              <>
-                <Timer
-                  {...{ hold, rows }}
-                  last={lastRow && score(lastRow)}
-                  difference={
-                    lastRow === rows[0] ? <Difference value={delta(lastRow, rows[1])} /> : null
-                  }
-                  inspection={data.inspection}
-                  allowInspection={!event.endsWith('bf') && event !== '333fm'}
-                  toggleInspection={() => set({ inspection: !data.inspection })}
-                  onResult={finish}
-                  onArm={() => {
-                    player.current?.pause()
-                  }}
-                  enabled={!(modal || menu || full === 'player')}
-                  full={full === 'timer'}
-                  toggleFull={() => expand('timer')}
-                />
-                <Player
-                  ref={player}
-                  key={version}
-                  {...{ n, moves, speed, toast }}
-                  onStep={setStep}
-                  full={full === 'player'}
-                  toggleFull={() => expand('player')}
-                  setSpeed={(speed) => set({ speed })}
-                />
-              </>
+            {page === 'solution' ? (
+              <Methods
+                label={label}
+                key={version}
+                {...{ n, moves, speed }}
+                full={full === 'player'}
+                toggleFull={() => expand('player')}
+                goTimer={() => setPage('timer')}
+                setSpeed={(speed) => set({ speed })}
+              />
             ) : (
-              <Statistics rows={rows} />
-            )}
-            <section className="panel history">
-              <div className="flex">
-                <h2>
-                  <History />
-                  Lịch sử giải <span>{rows.length}</span>
-                </h2>
-                <div className="actions">
-                  <div className="dropdown">
-                    <button className="session" onClick={() => toggle('sessions')}>
-                      Phiên {session} <ChevronDown />
-                    </button>
-                    {menu === 'sessions' && (
-                      <div className="menu right">
-                        {sessions.map((id) => (
-                          <button key={id} onClick={() => pickSession(id)}>
-                            Phiên {id}
-                            {id === session && <Check />}
-                          </button>
-                        ))}
-                        <hr />
-                        <button onClick={() => pickSession(Math.max(...sessions) + 1)}>
-                          <Plus />
-                          Tạo phiên mới
+              <div className={page === 'timer' ? 'workspace' : 'statsLayout'}>
+                {page === 'timer' ? (
+                  <>
+                    <Timer
+                      {...{ hold, rows }}
+                      last={lastRow && score(lastRow)}
+                      difference={
+                        lastRow === rows[0] ? <Difference value={delta(lastRow, rows[1])} /> : null
+                      }
+                      inspection={data.inspection}
+                      allowInspection={!event.endsWith('bf') && event !== '333fm'}
+                      toggleInspection={() => set({ inspection: !data.inspection })}
+                      onResult={finish}
+                      onArm={() => {
+                        player.current?.pause()
+                      }}
+                      enabled={!(modal || menu || full === 'player')}
+                      full={full === 'timer'}
+                      toggleFull={() => expand('timer')}
+                    />
+                    <Player
+                      ref={player}
+                      key={version}
+                      {...{ n, moves, speed, toast }}
+                      onStep={setStep}
+                      full={full === 'player'}
+                      toggleFull={() => expand('player')}
+                      setSpeed={(speed) => set({ speed })}
+                    />
+                  </>
+                ) : (
+                  <Statistics rows={rows} />
+                )}
+                <section className="panel history">
+                  <div className="flex">
+                    <h2>
+                      <History />
+                      Lịch sử giải <span>{rows.length}</span>
+                    </h2>
+                    <div className="actions">
+                      <div className="dropdown">
+                        <button className="session" onClick={() => toggle('sessions')}>
+                          Phiên {session} <ChevronDown />
                         </button>
+                        {menu === 'sessions' && (
+                          <div className="menu right">
+                            {sessions.map((id) => (
+                              <button key={id} onClick={() => pickSession(id)}>
+                                Phiên {id}
+                                {id === session && <Check />}
+                              </button>
+                            ))}
+                            <hr />
+                            <button onClick={() => pickSession(Math.max(...sessions) + 1)}>
+                              <Plus />
+                              Tạo phiên mới
+                            </button>
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                  <div className="dropdown">
-                    <IconBtn title="Tùy chọn lịch sử" onClick={() => toggle('history')}>
-                      <Ellipsis />
-                    </IconBtn>
-                    {menu === 'history' && (
-                      <div className="menu right">
-                        <button onClick={() => pickSession(Math.max(...sessions) + 1)}>
-                          <Plus />
-                          Tạo phiên mới
-                        </button>
-                        <button disabled={!rows.length} onClick={exportHistory}>
-                          <Download />
-                          Xuất CSV
-                        </button>
-                        <button onClick={() => open('backup')}>
-                          <Download />
-                          Nhập / xuất dữ liệu
-                        </button>
-                        <button className="danger" disabled={!rows.length} onClick={() => open('clear')}>
-                          <Trash2 />
-                          Xóa lịch sử phiên
-                        </button>
+                      <div className="dropdown">
+                        <IconBtn title="Tùy chọn lịch sử" onClick={() => toggle('history')}>
+                          <Ellipsis />
+                        </IconBtn>
+                        {menu === 'history' && (
+                          <div className="menu right">
+                            <button onClick={() => pickSession(Math.max(...sessions) + 1)}>
+                              <Plus />
+                              Tạo phiên mới
+                            </button>
+                            <button disabled={!rows.length} onClick={exportHistory}>
+                              <Download />
+                              Xuất CSV
+                            </button>
+                            <button onClick={() => open('backup')}>
+                              <Download />
+                              Nhập / xuất dữ liệu
+                            </button>
+                            <button
+                              className="danger"
+                              disabled={!rows.length}
+                              onClick={() => open('clear')}
+                            >
+                              <Trash2 />
+                              Xóa lịch sử phiên
+                            </button>
+                          </div>
+                        )}
                       </div>
-                    )}
+                    </div>
                   </div>
-                </div>
+                  {!rows.length ? (
+                    <Empty />
+                  ) : (
+                    <HistoryList key={event + '-' + session} rows={rows} record={record} />
+                  )}
+                </section>
               </div>
-              {!rows.length ? (
-                <Empty />
-              ) : (
-                <HistoryList key={event + '-' + session} rows={rows} record={record} />
-              )}
-            </section>
-          </div>
+            )}
+          </>
         )}
         {(data.unreadable || storageError) && (
           <p role="alert" className="danger">

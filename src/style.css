@@ -2046,3 +2046,630 @@ dialog .otherPuzzle {
     display: none;
   }
 }
+.library {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.libTitle h1 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 25px;
+  letter-spacing: -0.85px;
+  line-height: 1.4;
+}
+.libTitle h1 small,
+.saveAlg {
+  font: 600 14px BeVN;
+  color: var(--purple);
+  background: var(--lavender);
+  border-radius: 9px;
+  padding: 7px 11px;
+  letter-spacing: 0;
+}
+.libTitle button,
+.backLibrary {
+  font-weight: 600;
+  color: var(--purple);
+  font-size: 14px;
+}
+.backLibrary {
+  justify-self: start;
+}
+.libTitle svg,
+.libTabs svg,
+.saveAlg svg {
+  width: 17px;
+  height: 17px;
+}
+.libTabs {
+  display: flex;
+  gap: 6px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.libTabs button {
+  color: var(--muted);
+  font-weight: 600;
+  padding: 11px 19px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+.libTabs button small {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.88;
+}
+.libTabs button[aria-pressed='true'] {
+  background: #6747ed;
+  color: white;
+}
+.libTabs button:hover:not([aria-pressed='true']) {
+  background: var(--lavender);
+  color: var(--purple);
+}
+.libColumns {
+  display: grid;
+  grid-template-columns: 34% minmax(0, 1fr);
+  gap: 20px;
+}
+.catalog {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 18px 10px 10px;
+}
+.algFilters {
+  display: flex;
+  gap: 8px;
+  margin: 0 8px;
+}
+.algFilters label {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 0 12px;
+  gap: 9px;
+  color: var(--muted);
+}
+.algFilters label:focus-within {
+  box-shadow: 0 0 0 2px var(--purple);
+}
+.algFilters input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  outline: 0;
+  border: none;
+  font-size: 14px;
+}
+.algFilters button {
+  height: 42px;
+  width: 42px;
+  border: 1px solid var(--line);
+}
+.algFilters [aria-pressed='true'],
+.gold,
+.saveAlg.saved {
+  color: #cf8210;
+}
+.saveAlg.saved {
+  background: #ffefcf;
+}
+.algGroup {
+  padding: 12px 10px;
+  color: var(--muted);
+  font-size: 12px;
+  gap: 5px;
+}
+.algGroup select {
+  padding: 4px 0;
+  background: transparent;
+  color: var(--ink);
+  border: none;
+  font-size: 13px;
+  font-weight: 500;
+  max-width: 55%;
+}
+.algList {
+  flex: 1 0 0;
+  overflow-y: auto;
+  position: relative;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  min-height: 0;
+}
+.algList button {
+  padding: 12px;
+  width: 100%;
+  justify-content: flex-start;
+  gap: 16px;
+  text-align: left;
+  min-height: 78px;
+  border-radius: 12px;
+  color: var(--muted);
+  border: 1px solid transparent;
+  margin-bottom: 3px;
+}
+.algList button:hover {
+  background: var(--soft);
+}
+.algList button[aria-current='true'] {
+  color: var(--purple);
+  background: color-mix(in srgb, var(--lavender) 66%, var(--card));
+  border-color: color-mix(in srgb, var(--purple) 50%, var(--card));
+}
+.algList span {
+  flex: 1;
+  display: grid;
+  gap: 5px;
+}
+.algList strong {
+  font:
+    800 16px Manrope,
+    BeVN;
+  color: var(--ink);
+}
+.algList [aria-current='true'] strong {
+  color: var(--purple);
+}
+.algList small {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 12px;
+}
+.algList .algDiagram,
+.algMini,
+.algMini canvas {
+  width: 53px;
+  height: 53px;
+  flex: none;
+}
+.algList .loadAlgs {
+  justify-content: center;
+  color: var(--purple);
+}
+.algDetails .player:not(.full) {
+  border-radius: 0;
+  border-width: 1px 0;
+  height: clamp(330px, calc(100svh - 477px), 515px);
+  box-shadow: none;
+}
+.algDetails .player:not(.full) .playbar {
+  padding: 15px 24px 12px;
+}
+.algHeading {
+  padding: 20px 24px;
+  gap: 14px;
+}
+.algHeading h2 {
+  font-size: 22px;
+}
+.algHeading p {
+  font-size: 13px;
+  margin: 4px 0 0;
+  line-height: 1.6;
+}
+.algHeading .icon {
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.algBottom {
+  padding: 12px 24px 20px;
+}
+.algBottom h3 small {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.algBottom .formula {
+  margin: 9px 0 0;
+}
+.algBottom .formula button {
+  width: 40px;
+  height: 38px;
+  background: var(--lavender);
+  color: var(--purple);
+}
+.algBottom .formula button:is(.chosen, :hover) {
+  color: white;
+  background: #6747ed;
+}
+.wallpaper .libTitle,
+.wallpaper .libTabs {
+  padding: 8px 12px;
+  background: var(--card);
+  border-radius: 12px;
+}
+@media (max-width: 1040px) {
+  .libTabs button {
+    padding: 10px 14px;
+  }
+  .libColumns {
+    grid-template-columns: minmax(280px, 35%) minmax(0, 1fr);
+    gap: 14px;
+  }
+  .algList button {
+    gap: 9px;
+    padding: 9px;
+  }
+  .algFilters input {
+    font-size: 12px;
+  }
+  .algList strong {
+    font-size: 14px;
+  }
+  .algHeading,
+  .algBottom {
+    padding: 14px 16px;
+  }
+  .algHeading h2 {
+    font-size: 19px;
+  }
+}
+@media (max-width: 780px) {
+  .library {
+    gap: 11px;
+  }
+  .libTitle {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .libTitle h1 {
+    font-size: 19px;
+    gap: 5px;
+  }
+  .libTitle h1 small,
+  .libTitle svg:first-child {
+    display: none;
+  }
+  .libTitle button {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .libTabs {
+    gap: 2px;
+  }
+  .libTabs button {
+    font-size: 13px;
+    gap: 4px;
+    padding: 9px 12px;
+  }
+  .libTabs button small {
+    display: none;
+  }
+  .libColumns {
+    grid-template-columns: 100%;
+    gap: 12px;
+  }
+  .catalog {
+    padding: 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .algFilters {
+    margin: 0;
+    gap: 5px;
+  }
+  .algFilters label {
+    padding: 0 7px;
+    gap: 5px;
+  }
+  .algFilters button {
+    width: 33px;
+    height: 35px;
+  }
+  .algFilters svg {
+    width: 16px;
+  }
+  .algGroup {
+    padding: 0;
+  }
+  .algGroup span {
+    display: none;
+  }
+  .algGroup select {
+    width: 104px;
+    max-width: 104px;
+    font-size: 12px;
+  }
+  .algList {
+    grid-column: 1/-1;
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 4px;
+  }
+  .algList button {
+    flex: none;
+    width: auto;
+    min-height: 0;
+    padding: 6px 10px;
+    gap: 8px;
+    margin: 0;
+  }
+  .algList button > svg:not(.algDiagram),
+  .algList small {
+    display: none;
+  }
+  .algList .algDiagram,
+  .algMini,
+  .algMini canvas {
+    height: 36px;
+    width: 36px;
+  }
+  .algList strong {
+    font-size: 13px;
+  }
+  .algDetails .player:not(.full) {
+    height: clamp(295px, 39svh, 378px);
+  }
+  .algDetails .player:not(.full) .playbar {
+    padding: 14px 10px 10px;
+  }
+  .algHeading .actions {
+    gap: 3px;
+  }
+  .algHeading p {
+    font-size: 12px;
+  }
+  .algHeading h2 {
+    font-size: 17px;
+  }
+  .algHeading .icon {
+    width: 30px;
+    height: 30px;
+  }
+  .algBottom .formula button {
+    width: 33px;
+    height: 33px;
+  }
+  .algBottom .formula {
+    gap: 5px;
+  }
+}
+.algDetails .focusedCube {
+  background: #101115;
+  --card: #25272e;
+  --muted: #c2c5d2;
+  --purple: #c6bcff;
+  --lavender: #463e79;
+  --line: #373a43;
+  color: #eeeef6;
+}
+.focusedCube .caption {
+  color: #c2c5d2;
+}
+.focusedCube .icon,
+.focusedCube .tabs {
+  box-shadow: inset 0 0 0 1px #ffffff0c;
+}
+@media (min-width: 1100px) and (max-height: 900px) {
+  .algDetails .player:not(.full) .focusedCube.captioned .model {
+    top: 9px;
+    height: calc(100% - 41px);
+  }
+}
+@media (min-width: 781px) and (max-width: 1099px), (min-width: 1100px) and (min-height: 901px) {
+  .algDetails .player:not(.full) .focusedCube.captioned .model {
+    top: 48px;
+    height: calc(100% - 78px);
+  }
+}
+@media (max-width: 780px) {
+  .algDetails .player .stage .actions {
+    gap: 4px;
+  }
+  .algDetails .player .stage .toolbar {
+    left: 10px;
+    right: 10px;
+  }
+  .algDetails .player .stage .icon {
+    width: 31px;
+    height: 31px;
+  }
+  .algDetails .player .stage .tabs button {
+    padding: 0 9px;
+  }
+  .algDetails .player:not(.full) {
+    height: clamp(330px, 46svh, 412px);
+  }
+}
+@media (max-width: 420px) {
+  .algDetails .stage .tabs button svg {
+    display: none;
+  }
+  .algDetails .player .stage .tabs button {
+    padding: 0 7px;
+  }
+}
+.caseSetup {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 10px;
+}
+.caseSetup p {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 10px 0 0;
+}
+.caseSetup .formula button:not(.chosen):not(:hover) {
+  background: var(--soft);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.hasSetup .saveAlg {
+  min-width: 114px;
+}
+@media (min-width: 781px) {
+  .algDetails.hasSetup .player:not(.full) {
+    height: clamp(300px, calc(100svh - 608px), 440px);
+  }
+  .hasSetup .algBottom .formula {
+    margin-top: 6px;
+  }
+}
+@media (max-width: 440px) {
+  .hasSetup .saveAlg {
+    min-width: 94px;
+    font-size: 12px;
+    padding: 7px;
+    gap: 4px;
+  }
+  .hasSetup .algBottom .actions {
+    gap: 4px;
+  }
+  .hasSetup .algBottom h3 {
+    font-size: 14px;
+  }
+  .hasSetup .algBottom h3 small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 365px) {
+  .hasSetup .algBottom h3 small {
+    display: none;
+  }
+}
+.algDetails .algHeading {
+  padding: 14px 22px 8px;
+}
+.gripNote {
+  margin: 0 22px 14px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.gripFaces {
+  display: flex;
+  gap: 9px;
+  flex: none;
+}
+.gripFace {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.gripFace svg {
+  width: 42px;
+  height: 42px;
+  border-radius: 4px;
+  background: #0b0b0e;
+}
+.gripText {
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+}
+.gripText strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.gripText i {
+  display: block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: #ffda22;
+  box-shadow: inset 0 0 0 1px #d19e154d;
+}
+.gripText p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink);
+  margin: 4px 0 0;
+}
+.algList span {
+  min-width: 0;
+}
+.algList strong {
+  line-height: 1.35;
+  white-space: normal;
+  text-wrap: pretty;
+}
+.algDetails .caption {
+  padding: 0 8px;
+  line-height: 1.4;
+}
+@media (max-width: 1040px) {
+  .algDetails .algHeading {
+    padding: 12px 15px 8px;
+  }
+  .gripNote {
+    margin: 0 15px 14px;
+    gap: 11px;
+  }
+  .gripText {
+    padding-left: 11px;
+  }
+  .gripText p {
+    font-size: 12px;
+  }
+  .gripFace svg {
+    width: 37px;
+    height: 37px;
+  }
+}
+@media (max-width: 780px) {
+  .algList strong {
+    white-space: nowrap;
+  }
+  .algDetails .algHeading h2 {
+    line-height: 1.35;
+  }
+  .gripNote {
+    margin: 0 14px 12px;
+  }
+  .gripFaces {
+    gap: 6px;
+  }
+  .gripFace svg {
+    width: 32px;
+    height: 32px;
+  }
+  .gripText strong {
+    font-size: 12px;
+  }
+  .algDetails .caption {
+    font-size: 11px;
+  }
+  .algDetails .player:not(.full) {
+    height: clamp(295px, 39svh, 355px);
+  }
+}
+@media (max-width: 365px) {
+  .gripFace:last-child {
+    display: none;
+  }
+}
+
+.algList small span {
+  display: inline;
+}
+@media (max-width: 780px) {
+  .algList button > span {
+    gap: 2px;
+    max-width: 185px;
+  }
+  .algList strong {
+    white-space: normal;
+  }
+  .algList small {
+    display: block;
+    font-size: 11px;
+  }
+  .algList small span {
+    display: none;
+  }
+}
