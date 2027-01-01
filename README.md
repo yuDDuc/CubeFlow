@@ -104,7 +104,7 @@ Với FM và MBLD, CubeFlow hỗ trợ bấm giờ luyện tập. Ứng dụng c
 
 ## Giữ lịch sử khi đổi máy
 
-Chọn tên người chơi ở góc trên để tạo hoặc đổi hồ sơ. CubeFlow tự lưu trên thiết bị và mở lại hồ sơ gần nhất. Các hồ sơ dùng chung máy không có mật khẩu. Dữ liệu không tự đồng bộ giữa ứng dụng, trình duyệt hoặc các địa chỉ web.
+Chọn tên người chơi ở góc trên để tạo hoặc đổi hồ sơ. CubeFlow tự lưu trên thiết bị và mở lại hồ sơ gần nhất. Các hồ sơ dùng chung máy không có mật khẩu. Khi mở cùng địa chỉ web và cùng hồ sơ trong một trình duyệt, các tab tự cập nhật lịch sử và phiên đang chọn. Bấm giờ và Thống kê dùng chung kết quả, kể cả các lượt nhập từ CSV. Để chuyển dữ liệu sang ứng dụng, trình duyệt hoặc địa chỉ web khác, hãy dùng tệp sao lưu.
 
 Trước khi đổi máy, gỡ ứng dụng hoặc xóa dữ liệu trình duyệt, vào **Cài đặt → Nhập / xuất dữ liệu**.
 

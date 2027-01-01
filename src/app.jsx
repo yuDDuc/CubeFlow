@@ -288,6 +288,10 @@ const defaults = {
   session: 1,
   sessions: [1],
 }
+function sessionRows(data) {
+  return data.rows.filter((r) => r.event === data.event && r.session === data.session)
+}
+
 function load(id) {
   try {
     const d = JSON.parse(localStorage.getItem(storageKey(id)) || '{}')
@@ -317,8 +321,10 @@ function App({ accounts }) {
     [step, setStep] = useState(-1),
     [version, setVersion] = useState(0),
     [storageError, storageFailed] = useState(false)
-  const last = data.last
-  const setLast = (last) => set({ last })
+  const key = storageKey(user.id)
+  const profileRef = useRef(data)
+  const attempt = useRef(null)
+  const stored = useRef(null)
   const wall = useWallpaper(user.id, data.theme)
   const [draft, setDraft] = useState(''),
     [err, setErr] = useState(''),
@@ -330,12 +336,49 @@ function App({ accounts }) {
     multi = event === '333mbf',
     isCube = typeof n === 'number'
   const moves = useMemo(() => seq.split(' '), [seq])
-  const rows = useMemo(
-    () => data.rows.filter((r) => r.event === event && r.session === session),
-    [data.rows, event, session],
-  )
-  function set(patch) {
-    update((d) => ({ ...d, ...patch }))
+  const rows = useMemo(() => sessionRows(data), [data.rows, event, session])
+
+  // Only local actions write. Receiving another tab's snapshot must never echo it back.
+  function latest() {
+    try {
+      const raw = localStorage.getItem(key)
+      if (raw !== null && raw !== stored.current) {
+        const next = load(user.id)
+        if (!next.unreadable) {
+          stored.current = raw
+          profileRef.current = next
+        }
+      }
+    } catch {
+      /* Keep the in-memory session when browser storage is unavailable. */
+    }
+    return profileRef.current
+  }
+  function set(change) {
+    const base = latest()
+    const patch = typeof change === 'function' ? change(base) : change
+    const next = { ...base, ...patch }
+    if (
+      next.session !== base.session ||
+      next.event !== base.event ||
+      (patch.rows &&
+        !Object.hasOwn(patch, 'last') &&
+        base.last != null &&
+        !patch.rows.some((r) => r.id === base.last))
+    ) {
+      next.last = sessionRows(next)[0]?.id ?? null
+    }
+    profileRef.current = next
+    update(next)
+    if (next.unreadable) return
+    try {
+      const raw = JSON.stringify(next)
+      if (raw !== stored.current) localStorage.setItem(key, raw)
+      stored.current = raw
+      storageFailed(false)
+    } catch {
+      storageFailed(true)
+    }
   }
   function toast(t) {
     setMsg(t)
@@ -343,14 +386,35 @@ function App({ accounts }) {
     messageTimer.current = setTimeout(() => setMsg(''), 2350)
   }
   React.useLayoutEffect(() => {
-    if (data.unreadable) return
+    function refresh() {
+      const previous = profileRef.current
+      const next = latest()
+      if (previous === next) return
+      if (next.seq !== previous.seq || next.event !== previous.event) {
+        player.current?.pause()
+        setStep(-1)
+        setVersion((v) => v + 1)
+      }
+      setModal((m) => (['result', 'delete', 'clear'].includes(m) ? '' : m))
+      update(next)
+    }
+    function receive(e) {
+      if (e.storageArea === localStorage && e.key === key) refresh()
+    }
+    // Ensure a new profile exists before the first solve, without re-saving on every render.
     try {
-      localStorage.setItem(storageKey(user.id), JSON.stringify(data))
-      storageFailed(false)
+      stored.current = localStorage.getItem(key)
+      if (stored.current === null) set({})
     } catch {
       storageFailed(true)
     }
-  }, [data, user.id])
+    window.addEventListener('storage', receive)
+    window.addEventListener('pageshow', refresh)
+    return () => {
+      window.removeEventListener('storage', receive)
+      window.removeEventListener('pageshow', refresh)
+    }
+  }, [key])
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
   }, [dark])
@@ -425,20 +489,32 @@ function App({ accounts }) {
       )
     )
       return setErr("Dãy trộn không hợp lệ. Ví dụ R U2 F'")
-    change(tokens.join(' '))
+    change(tokens.join(' '), { last: null })
     close()
     setPage('timer')
-    setLast(null)
   }
   function finish(ms, penalty = '', inspectionMs = null) {
-    const row = { id: Date.now(), n, event, seq, ms, session, penalty, inspectionMs, batch }
-    setLast(row.id)
-    nextEvent(event, { rows: [row, ...data.rows] })
+    // Another tab may have changed the selected puzzle while the timer was running.
+    const original = attempt.current || { n, event, seq, session, batch }
+    attempt.current = null
+    const state = latest()
+    let id = Date.now()
+    const ids = new Set(state.rows.map((r) => r.id))
+    while (ids.has(id)) id++
+    const row = { ...original, id, ms, penalty, inspectionMs }
+    const rows = [row, ...state.rows]
+    if (original.event !== state.event || original.session !== state.session) {
+      set({ rows })
+      toast('Đã lưu lượt giải vào phiên ' + original.session + ' · ' + eventFor(original.event)[1])
+    } else if (state.seq !== original.seq) {
+      set({ rows, last: id })
+    } else {
+      nextEvent(original.event, { rows, last: id })
+    }
   }
   function pickSession(id) {
-    set({ session: id, sessions: sessions.includes(id) ? sessions : [...sessions, id] })
+    set((d) => ({ session: id, sessions: d.sessions.includes(id) ? d.sessions : [...d.sessions, id] }))
     setMenu('')
-    setLast(null)
   }
   function exportHistory() {
     const content = [
@@ -479,7 +555,7 @@ function App({ accounts }) {
     setSelected(r)
     open('result')
   }, [])
-  const lastRow = rows.find((r) => r.id === last)
+  const lastRow = rows.find((r) => r.id === data.last)
   useEffect(() => {
     const btn = document.querySelector('.moves .highlight')
     if (!btn) return
@@ -582,7 +658,6 @@ function App({ accounts }) {
                         onClick={() => {
                           if (event !== code) {
                             nextEvent(code)
-                            setLast(null)
                           }
                           setMenu('')
                         }}
@@ -687,6 +762,7 @@ function App({ accounts }) {
                       toggleInspection={() => set({ inspection: !data.inspection })}
                       onResult={finish}
                       onArm={() => {
+                        attempt.current = { n, event, seq, session, batch }
                         player.current?.pause()
                       }}
                       enabled={!(modal || menu || full === 'player')}
@@ -790,7 +866,11 @@ function App({ accounts }) {
           <Backup
             {...{ data, accounts, wall, exportHistory, close }}
             merge={(fresh) => {
-              const rows = [...data.rows, ...fresh].sort((a, b) => b.id - a.id)
+              const saved = latest().rows
+              const seen = new Set(saved.map((r) => r.id))
+              const rows = [...saved, ...fresh.filter((r) => !seen.has(r.id))].sort(
+                (a, b) => b.id - a.id,
+              )
               const recent = rows.find((r) => r.event === fresh[0].event && r.session === session)
               nextEvent(fresh[0].event, { rows, last: recent.id })
               setPage('timer')
@@ -876,7 +956,7 @@ function App({ accounts }) {
                 onClick={() => {
                   const edit = { ...selected, penalty: value }
                   setSelected(edit)
-                  set({ rows: data.rows.map((r) => (r.id === edit.id ? edit : r)) })
+                  set((d) => ({ rows: d.rows.map((r) => (r.id === edit.id ? edit : r)) }))
                 }}
               >
                 {value || 'Hợp lệ'}
@@ -898,9 +978,8 @@ function App({ accounts }) {
             <button
               className="primary"
               onClick={() => {
-                change(selected.seq, { batch: selected.batch || [] })
+                change(selected.seq, { batch: selected.batch || [], last: null })
                 setPage('timer')
-                setLast(null)
                 close()
               }}
             >
@@ -925,13 +1004,13 @@ function App({ accounts }) {
             <button
               className="primary red"
               onClick={() => {
-                set({
-                  rows: data.rows.filter((r) =>
+                set((d) => ({
+                  rows: d.rows.filter((r) =>
                     modal === 'delete'
                       ? r.id !== selected.id
                       : r.session !== session || r.event !== event,
                   ),
-                })
+                }))
                 close()
               }}
             >
