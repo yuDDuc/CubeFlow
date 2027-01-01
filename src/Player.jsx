@@ -20,6 +20,7 @@ import {
   RotateCcw,
   Download,
   RefreshCcw,
+  Palette,
 } from 'lucide-react'
 import { states, drawCube, drawNet, describe, defaultView } from './cube'
 import { Export } from './Export'
@@ -36,10 +37,10 @@ export function Illustration({ n, moves, time, image = false, view = defaultView
   if (typeof n !== 'number') return <Special {...{ n, moves, time, image, setup }} />
   return <CubeIllustration {...{ n, moves, time, image, view, setup, ...props }} />
 }
-function CubeIllustration({ n, moves, time, image, view, setup, ...props }) {
+function CubeIllustration({ n, moves, time, image, view, setup, focus, ...props }) {
   const list = useMemo(
-    () => (setup ? states(n, [...setup, ...moves]).slice(setup.length) : states(n, moves)),
-    [moves, n, setup],
+    () => (setup ? states(n, [...setup, ...moves], focus).slice(setup.length) : states(n, moves, focus)),
+    [moves, n, setup, focus],
   )
   const canvas = useRef(null)
   const draw = useRef()
@@ -60,8 +61,8 @@ function CubeIllustration({ n, moves, time, image, view, setup, ...props }) {
     }
     const ctx = el.getContext('2d')
     ctx.setTransform(r, 0, 0, r, 0, 0)
-    if (image) drawNet(ctx, w, h, n, list[time == null ? moves.length : Math.round(time)])
-    else drawCube(ctx, w, h, n, list, moves, time, view)
+    if (image) drawNet(ctx, w, h, n, list[time == null ? moves.length : Math.round(time)], focus)
+    else drawCube(ctx, w, h, n, list, moves, time, view, focus)
   }
   // During the pauses on both sides of a turn the frame is identical.
   const frame =
@@ -89,7 +90,19 @@ function CubeIllustration({ n, moves, time, image, view, setup, ...props }) {
 }
 const duration = 1700
 export const Player = forwardRef(function Player(
-  { n, moves, onStep, full, toggleFull, speed, setSpeed, setup, initialView = defaultView },
+  {
+    n,
+    moves,
+    onStep,
+    full,
+    toggleFull,
+    speed,
+    setSpeed,
+    setup,
+    initialView = defaultView,
+    mask,
+    startHint,
+  },
   ref,
 ) {
   const [image, setImage] = useState(false),
@@ -97,6 +110,8 @@ export const Player = forwardRef(function Player(
     [target, setTarget] = useState(null)
   const [view, setView] = useState(initialView),
     drag = useRef(null)
+  const [allColors, showColors] = useState(false)
+  const focus = allColors ? undefined : mask
   const latest = useRef(setup ? 0 : null)
   const len = moves.length,
     step = Math.ceil(time || 0),
@@ -180,13 +195,14 @@ export const Player = forwardRef(function Player(
       1440,
       1050,
       n,
-      states(n, [...(setup || []), ...moves.slice(0, time === null ? len : step)]).at(-1),
+      states(n, [...(setup || []), ...moves.slice(0, time === null ? len : step)], focus).at(-1),
+      focus,
     )
     g.globalCompositeOperation = 'destination-over'
-    g.fillStyle = '#f4f5ff'
+    g.fillStyle = focus ? '#101115' : '#f4f5ff'
     g.fillRect(0, 0, 1440, 1160)
     g.globalCompositeOperation = 'source-over'
-    g.fillStyle = '#171930'
+    g.fillStyle = focus ? '#fafafa' : '#171930'
     g.font = 'bold 30px Arial'
     g.textAlign = 'center'
     const seq = moves.slice(0, time === null ? len : step)
@@ -210,19 +226,21 @@ export const Player = forwardRef(function Player(
   const done = time >= len,
     sliderTime = time ?? (image ? len : 0)
   const showCaption = time !== null && (!done || image === false)
-  const intro = setup
-    ? n === 3
-      ? 'Trắng ở dưới, xanh lá ở trước'
-      : 'Trạng thái trước khi giải'
-    : typeof n === 'number'
-      ? 'Mặt trắng ở trên, mặt xanh lá ở trước'
-      : 'Trạng thái trước khi trộn'
+  const intro =
+    startHint ||
+    (setup
+      ? n === 3
+        ? 'Trắng ở dưới, xanh lá ở trước'
+        : 'Trạng thái trước khi giải'
+      : typeof n === 'number'
+        ? 'Mặt trắng ở trên, mặt xanh lá ở trước'
+        : 'Trạng thái trước khi trộn')
   return (
     <section
       className={'panel player' + (full ? ' full' : '')}
       aria-label={setup ? 'Hướng dẫn giải' : 'Hướng dẫn trộn'}
     >
-      <div className={'stage' + (showCaption ? ' captioned' : '')}>
+      <div className={'stage' + (showCaption ? ' captioned' : '') + (focus ? ' focusedCube' : '')}>
         <div className="toolbar">
           <div className="tabs">
             <button onClick={() => toggle(false)} className={!image ? 'chosen' : ''}>
@@ -235,6 +253,15 @@ export const Player = forwardRef(function Player(
             </button>
           </div>
           <div className="actions">
+            {mask && (
+              <IconBtn
+                title={focus ? 'Hiện đủ màu' : 'Làm xám các ô không cần thiết'}
+                aria-pressed={allColors}
+                onClick={() => showColors(!allColors)}
+              >
+                <Palette />
+              </IconBtn>
+            )}
             {!image && view !== initialView && (
               <IconBtn title="Góc nhìn ban đầu" onClick={() => setView(initialView)}>
                 <RefreshCcw />
@@ -246,7 +273,7 @@ export const Player = forwardRef(function Player(
                   <Download />
                 </IconBtn>
               ) : (
-                <Export {...{ moves, n, setup, speed, initialView, intro }} />
+                <Export {...{ moves, n, setup, speed, initialView, intro, focus }} />
               ))}
             <IconBtn title={full ? 'Thu nhỏ' : 'Phóng to hướng dẫn'} onClick={toggleFull}>
               {full ? <Minimize /> : <Maximize />}
@@ -254,7 +281,7 @@ export const Player = forwardRef(function Player(
           </div>
         </div>
         <Illustration
-          {...{ n, moves, time, image, view, setup }}
+          {...{ n, moves, time, image, view, setup, focus }}
           onPointerDown={pointer}
           onPointerMove={rotate}
           onLostPointerCapture={() => (drag.current = null)}

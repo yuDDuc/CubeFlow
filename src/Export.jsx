@@ -6,7 +6,7 @@ const type =
   typeof MediaRecorder !== 'undefined' &&
   HTMLCanvasElement.prototype.captureStream &&
   ['video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find((t) => MediaRecorder.isTypeSupported(t))
-export function Export({ moves, n, setup, speed, initialView, intro }) {
+export function Export({ moves, n, setup, speed, initialView, intro, focus }) {
   const [percent, setPercent] = useState(null)
   const job = useRef(null)
   useEffect(
@@ -27,7 +27,7 @@ export function Export({ moves, n, setup, speed, initialView, intro }) {
     canvas.height = 800
     const ctx = canvas.getContext('2d'),
       chunks = []
-    const list = states(n, [...(setup || []), ...moves]).slice(setup?.length || 0)
+    const list = states(n, [...(setup || []), ...moves], focus).slice(setup?.length || 0)
     const stream = canvas.captureStream(25)
     let rec,
       stopped = false,
@@ -74,20 +74,20 @@ export function Export({ moves, n, setup, speed, initialView, intro }) {
         ctx.clearRect(0, 0, 960, 800)
         ctx.save()
         ctx.translate(0, 65)
-        drawCube(ctx, 960, 600, n, list, moves, t, initialView)
+        drawCube(ctx, 960, 600, n, list, moves, t, initialView, focus)
         ctx.restore()
         ctx.globalCompositeOperation = 'destination-over'
-        ctx.fillStyle = '#f3f2ff'
+        ctx.fillStyle = focus ? '#101115' : '#f3f2ff'
         ctx.fillRect(0, 0, 960, 800)
         ctx.globalCompositeOperation = 'source-over'
         ctx.font = 'bold 32px Arial'
         ctx.textAlign = 'left'
-        ctx.fillStyle = '#6647ef'
+        ctx.fillStyle = focus ? '#b9adff' : '#6647ef'
         ctx.fillText('CubeFlow', 36, 52)
         ctx.textAlign = 'right'
         ctx.fillText('Bước ' + step + ' / ' + moves.length, 920, 52)
         ctx.textAlign = 'center'
-        ctx.fillStyle = '#17192e'
+        ctx.fillStyle = focus ? '#fafafa' : '#17192e'
         ctx.font = 'bold 30px Arial'
         ctx.fillText(
           step ? moves[step - 1] + '   ·   ' + describe(moves[step - 1]) : intro,
