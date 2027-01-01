@@ -15,7 +15,7 @@ Tệp ZIP của PWA là bộ tệp triển khai web. Bản Windows chưa ký mã
 
 ## Tập luyện
 
-- Tab Cách giải áp dụng cho dãy trộn đang xem. Khi chạy, đồng hồ chiếm toàn bộ màn hình ứng dụng.
+- Mở **Cách giải** để luyện công thức. Chọn **Giải dãy trộn hiện tại** để xem lời giải riêng cho lần trộn trên đồng hồ.
 - Bật “15 giây” trên đồng hồ. Chạm hoặc nhấn rồi thả Space để bắt đầu quan sát. Giữ rồi thả lần nữa để giải. Có tín hiệu ở giây 8 và 12. Từ 15,00 giây tính +2. Đến 17,00 giây tự ghi DNF. Có thể hủy bằng Esc hoặc nút ×. Chế độ này tắt cho bịt mắt và FM. Xem [quy định WCA A3 và A4](https://www.worldcubeassociation.org/regulations/#A3).
 - Dưới kết quả, số âm màu xanh là nhanh hơn, số dương màu đỏ là chậm hơn so với lượt liền trước trong cùng phiên và loại Rubik. Đã cộng phạt +2. Bỏ so sánh khi có DNF.
 - Trộn theo dãy với mặt trắng ở trên và mặt xanh lá ở trước. Xem từng nước, thay tốc độ, chuyển video sang ảnh hoặc kéo mô hình để xem góc khác.
@@ -33,6 +33,17 @@ Trong Cài đặt hoặc menu Lịch sử, chọn Nhập / xuất dữ liệu. X
 
 [Triển khai từ repo bằng Render Blueprint](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FyuDDuc%2FCubeFlow). Cần tài khoản Render có quyền đọc repo riêng tư. Cấu hình trong `render.yaml` tạo Static Site riêng bằng `npm ci && npm run build` và chỉ phục vụ `dist/web`. Dữ liệu người chơi ở trình duyệt của từng người.
 
+## Thư viện công thức 3×3
+
+Mở `#cong-thuc` để chọn CFOP, F2L, OLL, PLL, ZBLL, COLL hoặc CMLL. Tìm bằng mã, tên không dấu hoặc dãy xoay. Nút **Lưu** đánh dấu công thức cho hồ sơ đang dùng. Mục ZBLL gồm 472 trường hợp và 21 PLL.
+
+1. Chọn một trường hợp, ví dụ `#oll-23` cho chữ U (Đèn pha).
+2. Cầm khối đã giải với tâm vàng ở trên, xanh lá ở trước. Làm theo **Xem setup** để tạo tình huống.
+3. Giữ nguyên hướng cầm và so hai mặt với hình **Trước** và **Phải**. Các ô xám có thể bỏ qua. Với OLL 23, hai góc vàng của mặt trước hướng về bạn.
+4. Chọn **Xem giải** để phát công thức hoặc chọn từng nước để xem chậm.
+
+Dữ liệu được chọn từ [@moishy/algsets](https://github.com/moishy-r/moishy-cubing/tree/23812ab1b85691ce7599048b0081ab320692ecaf/packages/algsets) theo [giấy phép MIT](assets/algsets-LICENSE.txt). Cách gọi và nhóm trường hợp tham khảo [H2 Rubik](https://rubikonline.vn/57-cong-thuc-oll-tao-mat-vang-cfop/), [Anim](https://anim.vn/giai-nhanh/28-cfop-t6-2look-oll/) và [Cubestudy](https://cubestudy.vn/hoc/cong-thuc-pll/). Số thứ tự F2L có thể khác giữa các tài liệu.
+
 ## Phát triển
 
 Mã nguồn nằm trong `src/`, phần tích hợp thiết bị nằm trong `platform/`. Dùng Node.js 24, npm và PowerShell 7 trên Windows. Chạy từ thư mục gốc.
@@ -41,10 +52,13 @@ Mã nguồn nằm trong `src/`, phần tích hợp thiết bị nằm trong `pla
 npm ci
 npm run build
 npm test
+npm run test:library
 npm run dev
 ```
 
 `npm run dev` phục vụ bản web đã build trên http://127.0.0.1:4173. Chạy lại build sau khi sửa mã. Kiểm thử giao diện dùng Edge cài trên máy qua Playwright. `tests/profiles.cjs` kiểm tra thời gian quan sát, lưu hồ sơ, nhập xuất và giao diện. Tệp `tests/white-check.cjs` đối chiếu trạng thái các mặt, Cross và kết quả cuối của bốn phương pháp với cubejs.
+
+`npm run test:library` kiểm tra trạng thái khối, nhóm công thức, tìm kiếm, hướng cầm và việc phát Setup rồi giải trên bản HTML đã build.
 
 ### Windows
 
