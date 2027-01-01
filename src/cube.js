@@ -9,6 +9,9 @@ export const faces = {
 const keys = Object.keys(faces),
   unit = (i) => [0, 1, 2].map((j) => +(i === j))
 faces.M = [0, -1, 'giữa']
+faces.S = [2, 1, 'giữa song song mặt trước']
+faces.E = [1, -1, 'ngang ở giữa']
+const rotation = { x: 'R', y: 'U', z: 'F' }
 export function inverse(moves) {
   return [...moves]
     .reverse()
@@ -36,6 +39,8 @@ export function randomSeq(n) {
 }
 export function describe(m) {
   if (!m) return ''
+  if (rotation[m[0]]) return 'Xoay cả khối theo hướng ' + rotation[m[0]] + m.slice(1)
+  if ('rufldb'.includes(m[0])) return describe(m[0].toUpperCase() + 'w' + m.slice(1))
   if (m[0] === 'M')
     return 'Lớp giữa dọc xoay ' + (m.endsWith('2') ? '180°' : m.endsWith("'") ? "như L'" : 'như L')
   return (
@@ -73,20 +78,56 @@ function solved(n) {
   return cells
 }
 function params(n, m) {
-  if (m === 'z2') return { axis: 2, sign: 1, angle: Math.PI, applies: () => true }
-  const [axis, sign] = faces[m.replace(/^3/, '')[0]]
+  const face = m.replace(/^3/, '')[0]
+  const [axis, sign] = faces[rotation[face] || face.toUpperCase()]
   return {
     axis,
     sign,
     angle: (-sign * (m.endsWith("'") ? -1 : m.endsWith('2') ? 2 : 1) * Math.PI) / 2,
     applies: (p) =>
-      m[0] === 'M'
-        ? p[0] === 0
-        : p[axis] * sign >= (n - 1) / 2 - (m[0] === '3' ? 2 : m.includes('w') ? 1 : 0),
+      rotation[face]
+        ? true
+        : 'MES'.includes(face)
+          ? p[axis] === 0
+          : p[axis] * sign >=
+            (n - 1) / 2 - (m[0] === '3' ? 2 : m.includes('w') || 'rufldb'.includes(face) ? 1 : 0),
   }
 }
-export function states(n, moves) {
+// Mark the stickers once in the solved frame. The mask then travels with
+// each piece, including when a pair is temporarily lifted to the top.
+function maskPieces(cells, focus) {
+  for (const { sides } of cells) {
+    const yellow = sides.some((s) => s.k === 'D')
+    const white = sides.some((s) => s.k === 'U')
+    for (const sticker of sides) {
+      const visible =
+        focus === 'F2L'
+          ? !yellow
+          : focus === 'Cross'
+            ? sides.length === 1 || (white && sides.length === 2)
+            : focus === 'OLL'
+              ? sticker.k === 'D'
+              : focus === 'CMLL' || focus === 'COLL'
+                ? (yellow && (sides.length === 3 || (sticker.k === 'D' && focus === 'COLL'))) ||
+                  sides.length === 1
+                : yellow || sides.length === 1
+      if (!visible) sticker.k = 'X'
+    }
+  }
+}
+export const caseColors = {
+  X: '#404040',
+  F: '#22c55e',
+  L: '#f97316',
+  U: '#fff',
+  D: '#ffda22',
+  R: '#ef343e',
+  B: '#2870fa',
+}
+export const pairView = [0.45, 0.45]
+export function states(n, moves, focus) {
   const list = [solved(n)]
+  if (focus) maskPieces(list[0], focus)
   for (const m of moves) {
     const { axis, angle, applies } = params(n, m)
     const turn = (p) => rot(p, axis, angle).map((x) => Math.round(x * 2) / 2)
@@ -138,7 +179,7 @@ function path(ctx, ps, r) {
 }
 export const defaultView = [0.655, 0.48]
 export const crossView = [0.54, -0.77]
-export function drawCube(ctx, w, h, n, list, moves, time, view = defaultView) {
+export function drawCube(ctx, w, h, n, list, moves, time, view = defaultView, focus) {
   const [yaw, pitch] = view
   const index = time == null ? moves.length : Math.min(Math.floor(time), moves.length)
   const t = Math.min(1, Math.max(0, ((time || 0) - index - 0.18) / 0.63))
@@ -147,23 +188,25 @@ export function drawCube(ctx, w, h, n, list, moves, time, view = defaultView) {
   const cam = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)]
   const right = [Math.cos(yaw), 0, -Math.sin(yaw)],
     up = [-Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), -Math.cos(yaw) * Math.sin(pitch)]
-  const sc = Math.min(w * 0.62, h * 0.85) / n / 1.57,
-    distance = n * 7
+  const sc = (focus ? Math.min(w * 0.55, h * 0.55) : Math.min(w * 0.62, h * 0.85) / 1.57) / n,
+    distance = focus ? 14 : n * 7
   const project = (p) => {
     const s = sc / (1 - dot(p, cam) / distance)
-    return [w / 2 + s * dot(p, right), h * 0.473 - s * dot(p, up)]
+    return [w / 2 + s * dot(p, right), h * (focus ? 0.49 : 0.473) - s * dot(p, up)]
   }
   ctx.clearRect(0, 0, w, h)
-  ctx.save()
-  ctx.translate(w / 2, h * 0.94)
-  ctx.scale(sc * n * 0.63, sc * n * 0.064)
-  const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
-  shadow.addColorStop(0, 'rgba(38,29,104,.22)')
-  shadow.addColorStop(0.6, 'rgba(50,44,120,.08)')
-  shadow.addColorStop(1, 'rgba(32,28,98,0)')
-  ctx.fillStyle = shadow
-  ctx.fillRect(-1, -1, 2, 2)
-  ctx.restore()
+  if (!focus) {
+    ctx.save()
+    ctx.translate(w / 2, h * 0.94)
+    ctx.scale(sc * n * 0.63, sc * n * 0.064)
+    const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+    shadow.addColorStop(0, 'rgba(38,29,104,.22)')
+    shadow.addColorStop(0.6, 'rgba(50,44,120,.08)')
+    shadow.addColorStop(1, 'rgba(32,28,98,0)')
+    ctx.fillStyle = shadow
+    ctx.fillRect(-1, -1, 2, 2)
+    ctx.restore()
+  }
   const order = list[index]
     .map((c) => {
       const moving = cmd && cmd.applies(c.p)
@@ -175,8 +218,8 @@ export function drawCube(ctx, w, h, n, list, moves, time, view = defaultView) {
         c,
         depth: dot(p, cam) - dot(p, p) / (2 * distance),
         layer: cmd
-          ? moves[index][0] === 'M'
-            ? p[0] * Math.sign(cam[0])
+          ? 'MES'.includes(moves[index][0])
+            ? p[cmd.axis] * Math.sign(cam[cmd.axis])
             : (moving ? 1 : 0) * Math.sign(cam[cmd.axis] * cmd.sign)
           : 0,
       }
@@ -222,11 +265,20 @@ export function drawCube(ctx, w, h, n, list, moves, time, view = defaultView) {
     ctx.beginPath()
     for (const [x, y] of [...hull(pts), ...hull(pts.reverse())]) ctx.lineTo(x, y)
     ctx.closePath()
-    ctx.strokeStyle = ctx.fillStyle = '#111322'
+    ctx.strokeStyle = ctx.fillStyle = focus ? '#000' : '#111322'
     ctx.lineWidth = sc * 0.076
     ctx.stroke()
     ctx.fill()
     for (const { v, quad, color } of visible) {
+      if (focus) {
+        path(ctx, quad(0.5), 0.045)
+        ctx.fillStyle = color ? caseColors[color] : '#080808'
+        ctx.fill()
+        ctx.lineWidth = Math.max(0.65, sc * 0.087)
+        ctx.strokeStyle = '#000'
+        ctx.stroke()
+        continue
+      }
       const north = dot(v, up),
         east = dot(v, right)
       path(ctx, quad(0.497), 0.133)
@@ -256,7 +308,7 @@ export function drawCube(ctx, w, h, n, list, moves, time, view = defaultView) {
     }
   }
 }
-export function drawNet(ctx, w, h, n, cells, dark = false) {
+export function drawNet(ctx, w, h, n, cells, focus) {
   const colors = grid(n, cells),
     size = Math.min(w / 4.7, h / 3.32),
     gap = size * 0.085,
@@ -274,7 +326,7 @@ export function drawNet(ctx, w, h, n, cells, dark = false) {
       top = (h - size) / 2 + (y - 1) * (size + gap)
     ctx.beginPath()
     ctx.roundRect(left - 1, top - 1, size + 2, size + 2, tile * 0.15)
-    ctx.fillStyle = '#191d31'
+    ctx.fillStyle = focus ? '#000' : '#191d31'
     ctx.fill()
     colors[key].forEach((color, i) => {
       ctx.beginPath()
@@ -285,7 +337,7 @@ export function drawNet(ctx, w, h, n, cells, dark = false) {
         tile - 2,
         tile * 0.115,
       )
-      ctx.fillStyle = faces[color][3]
+      ctx.fillStyle = focus ? caseColors[color] : faces[color][3]
       ctx.fill()
     })
   }
